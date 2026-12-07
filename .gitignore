@@ -1,0 +1,14 @@
+AGENTS.md
+CLAUDE.md
+STATUS.md
+TASKS.md
+/source-original/
+
+.DS_Store
+.Rproj.user/
+.Rhistory
+.RData
+/.quarto/
+/_site
+/_book
+/site_libs/
