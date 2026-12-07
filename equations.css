@@ -1,0 +1,10 @@
+/* Let a wide covariance matrix scroll inside the reading column. */
+main p:has(> math[display="block"]) {
+  overflow-x: auto;
+  padding-block: 0.2em;
+}
+
+main math[display="block"] {
+  width: max-content;
+  margin-inline: auto;
+}

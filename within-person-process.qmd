@@ -1,0 +1,1103 @@
+---
+title: "Modeling the Within-Person Causal Process of Continuous Outcomes"
+---
+
+```{r}
+#| include: false
+source("reference-results/use-saved.R")
+use_saved_results("reference-results/within-person-process.json",
+                  !all(file.exists(file.path("data", c("cfs_1.csv", "cfs_2.csv", "dt.csv")))))
+```
+
+[Companion Stata appendix](stata-process.qmd)
+
+## Overview
+
+A within-person process model differs from modeling the time course because it has a focal explanatory variable that we want to model its effect on the outcome. In a process model, both the focal predictor and focal outcome are time-varying. While the focus on time is not of central interest, time is what allows the predictor and outcome unfold temporally.  
+
+In this chapter, we first use a motivating example to illustrate the process modeling. We then extend it to a three-level modeling. 
+
+## The Process Modeling
+
+We introduce a motivating example about conflict and intimacy. Daily diary reports of arguments and relational intimacy by sixty-six women in a cohabiting intimate relationship. They completed an on-line background set of global questionnaires and online nightly diaries for 28 consecutive evenings.
+
+### Research questions
+
+(1) How much do daily conflicts lower intimacy for the typical person?  
+(2) How much do people differ in this relationship?  
+(3) Does relationship quality (RQ) buffer conflict reactivity such that those with higher RQ are less reactive to conflict?
+
+### Model (mixed effects model) equations
+
+Level 1:
+
+$$
+Y_{ij}=\beta_{0j}+\beta_{1j}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\beta_{2j}\widetilde{T_{ij}}+\epsilon_{ij}
+$$
+
+
+Level 2:
+
+$$
+\beta_{0j}=\gamma_{00}+\gamma_{01}W_{j}+\gamma_{02}\widetilde{X_{.j}}+\gamma_{03}W_{j}\widetilde{X_{.j}}+\mu_{0j}
+$$
+
+
+$$
+\beta_{1j}=\gamma_{10}+\gamma_{11}W_{j}+\mu_{1j}
+$$
+
+
+$$
+\beta_{2j}=\gamma_{20}
+$$
+
+
+Mixed Model:
+
+$$
+Y_{ij}=\gamma_{00}+\gamma_{01}W_{j}+\gamma_{02}\widetilde{X_{.j}}+\gamma_{03}W_{j}\widetilde{X_{.j}}+\gamma_{10}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\gamma_{11}W_{j}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\gamma_{20}\widetilde{T_{ij}}+\mu_{0j}+\mu_{1j}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\epsilon_{ij}
+$$
+
+
+### Time-Varying Predictors: Within vs. Between
+
+We need to separate within-person and between-person effects of time-varying predictors. An individual's daily report of conflict fluctuates around his/her average number of conflicts and this average differs from person to person.
+
+Multilevel models already handle separating within from between variability in the outcome. We need to do separation of within-versus between-person variability in the model predictors ourselves. Accounting for mean conflict allows for a pure within-person interpretation of the effect of daily conflict on daily intimacy.
+
+To account for mean conflict, we will do person-mean centering of key time-varying predictors. Person-means are the means across the scores on $X_{ij}$ for each individual, resulting in each person having their own mean on X (i.e., $X_{.j}$). These person-mean are then subtracted from the raw $X_{ij}$ scores. Here we subtract a different constant for each person resulting in a version of $X_{ij}$ that only contains within-person variability.
+
+Given above, we have:
+
+$$
+\widetilde{T_{ij}}=(T_{ij}-T_{.j})/7
+$$
+
+
+$$
+\widetilde{X_{ij}}=(X_{ij}-X_{..})
+$$
+
+
+$$
+\widetilde{X_{.j}}=(X_{.j}-X_{..})
+$$
+
+
+where $X_{..}$ is the grand mean of X across subjects and time points. We split $\widetilde{X_{ij}}$ (*confc*) into two (orthogonal) components: a between-subjects means component, $\widetilde{X_{.j}}$ (*confcb*), and a within-subject deviations from those means component, $(\widetilde{X_{ij}}-\widetilde{X_{.j}})$ (*confcw*). Also, we rescaled time such that 0 was the middle of the 28-day diary period (by subtracting 13.5) and a 1-unit difference corresponded to the passage of 1 week (by diving by 7), result in $\widetilde{T_{ij}}$ (*time7c*).
+
+### Daily conflict and intimacy example
+#### Visualize data before analysis
+
+*Load the packages we will need*
+
+```{r}
+#| results: 'hide'
+library(nlme)
+library(tidyverse)
+library(lmtest)
+```
+
+
+*Load the process data*
+
+```{r}
+#set file path for data file
+filepath <- "data/process.csv"
+#read in the .csv file
+process <- read.csv(filepath, header = TRUE)
+head(process, 20)
+```
+
+
+*Panel plots of key outcome*
+
+We generate a line plot of intimacy across all weeks for each of the subjects in the low relationship quality group.
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+low <- process[process$relqual == 0, ]
+lowlist <- unique(low$id)
+
+par(mar = c(2, 4, 2.7, 1))
+par(mfrow = c(5, 6))
+for (i in lowlist){
+  plot(process$time[process$id == i], process$intimacy[process$id == i], 
+       ylab = "Intimacy", xlab = "Time", type = "l", xlim = c(-1, 29), ylim = c(0,10), main = paste("id =", i, sep = " "))
+}
+mtext("Low Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("Time", side = 1, outer = TRUE, line = -1.2)
+```
+
+
+We then generate a line plot of intimacy across all weeks for each of the subjects in the high relationship quality group.
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+high <- process[process$relqual == 1, ]
+highlist <- unique(high$id)
+
+par(mar = c(3, 3, 3, 1))
+par(mfrow = c(5, 8))
+for (i in highlist){
+  plot(process$time[process$id == i], process$intimacy[process$id == i], 
+       ylab = "Intimacy", xlab = "Time", type = "l", xlim = c(-1, 29), ylim = c(0,10), main = paste("id =", i, sep = " "))
+}
+mtext("High Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("Time", side = 1, outer = TRUE, line = -1.2)
+mtext("Intimacy", side = 2, outer = TRUE, line = -1.2)
+```
+
+
+*Panel plots of key predictor*
+
+We generate panel time course plots for conflict for the low relationship quality group.
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfrow = c(5, 6))
+for (i in lowlist){
+  plot(process$time[process$id == i], process$conflict[process$id == i], 
+       ylab="Conflict", xlab="Time", type="l", xlim=c(-1, 29), ylim=c(-0.1, 1.1), main=paste("id =", i, sep = " "))
+}
+mtext("Low Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("Time", side = 1, outer = TRUE, line = -1.2)
+```
+
+
+We then generate panel time course plots for conflict for the high relationship quality group.
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfrow = c(5, 8))
+for (i in highlist){
+  plot(process$time[process$id == i], process$conflict[process$id == i], 
+       ylab="Conflict", xlab="Time", type="l", xlim=c(-1, 29), ylim=c(-0.1, 1.1), main=paste("id =", i, sep = " "))
+}
+mtext("High Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("Time", side = 1, outer = TRUE, line = -1.2)
+```
+
+
+In addition to basic detection of errors and monotonic time trends, panel plots give a sense of the amount of within person variability in key outcomes and predictors.
+
+#### Run causal process model with AR(1) errors
+
+
+```{r}
+cpmodel <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+               data = process, random = ~confcw | id, correlation = corAR1())
+summary(cpmodel)
+```
+
+
+Note that we use the code `correlation = corAR1()`, which allows for first-order autocorrelation in residuals.
+
+Now we are in a position to answer the research questions posed earlier.  
+(1) When looking at the fixed effects from the model output we see that on days when women in low-quality relationships reported a conflict compared to days on which they did not, there was an associated 2-unit difference in their intimacy (on a 0-10 scale). 
+Also, women in high-quality relationships had 0.65 units more average daily intimacy than those in low-quality relationships.  
+(2) There is a significant interaction between relationship quality and within-person conflict, such that women in the high relationship-quality group were about 1 unit less reactive to daily conflicts as compared to women in the low relationship-quality group.   
+(3) Turning to the random effects, we see that between-person variation in within-person conflict slopes is 1.6 SD units, which implies that about 95% of the population are within +/-(2 * 1.6) = +/-3.2 units of the typical value for their relationship-quality sub-population. Specifically, the 
+low-RQ group has conflict slopes that range from -5.2 to 1.2 (-2 +/- 3.2) and the high-RQ group has slopes that range from -4.2 to 2.2 (-1 +/-3.2). There is also substantial heterogeneity in the intercept (.90 SD units).
+
+#### Visualize results
+
+*Put the Estimated Best Linear Unbiased Predictions (EBLUPs) of the random effects into a separate dataet*
+
+
+```{r}
+cfs <- ranef(cpmodel)
+names(cfs) <- c("ebintercept", "ebslope")
+cfs$id <- 1:66 #Add in id numbers
+#create a upper-level data frame with relqual and add to data frame with EBLUPs
+cfs$relqual <- aggregate(relqual ~ id, data = process, mean)[, 2]
+cfs$confcb <- aggregate(confcb ~ id, data = process, mean)[, 2]
+#Add the fixed effects to the EBLUPs
+cfs$intercept <- (4.53219977 + 0.64726123 * cfs$relqual + cfs$ebintercept)
+cfs$fixinter <- (4.53219977 + 0.64726123 * cfs$relqual) #not used below
+cfs$slope <- (-2.01061871 + 1.01641068 * cfs$relqual + cfs$ebslope)
+cfs$fixslope <- (-2.01061871 + 1.01641068 * cfs$relqual) #not used below
+cfs$intercept_all <- (4.53219977 + 0.64726123 * cfs$relqual + (-0.840930) * cfs$confcb + 
+                    2.527342 * cfs$confcb * cfs$relqual + cfs$ebintercept)
+head(cfs, 10)
+```
+
+
+We now have a dataframe that has the person-specific random effects for the intercept 
+(ebintercept) and the conflict slopes (ebslope), the person id (id), and whether that 
+individual was in a high (1) or low (0) quality relationship. The column intercept represents 
+each individuals’ unique intercept and takes into account the fixed effect of the intercept 
+(which represents the average intimacy for someone with low-RQ), whether they were high or 
+low RQ, and their individual-specific random effect for the intercept. The column slope 
+represents each individuals’ unique conflict slope and takes into account the fixed effect of the 
+within-person conflict variable (which represents within-person conflict for low-RQ individuals), 
+whether they were high or low RQ, and their individual-specific random effect of the conflict 
+slope (e.g., how much they varied from the typical individual in conflict reactivity). Note that 
+fixinter and fixslope represent the fixed intercepts and slopes for individuals high and 
+low in RQ (there are only two values in each column, as the low-RQ and high-RQ individuals 
+have two different average intercept and slope values).
+
+*Merge upper-level variables with the process data frame*
+
+
+```{r}
+process <- merge(process, cfs, all = TRUE, by = "id")
+```
+
+
+*Create model-based predicted values of intimacy based on within-subject causal model (adjusting for time and removing between-subjects variation)*
+
+
+```{r}
+# match fitted(nlme)
+process$pred1 <- (process$intercept_all + process$slope * process$confcw + (-0.027881) * process$time7c)
+process$fitted <- fitted(cpmodel)
+```
+
+
+We created a new variable called pred1 which matches fitted values derived from the model.
+
+*Create model-based predicted values of intimacy as a function of conflict with time7c = 0*
+
+
+```{r}
+process$pred <- (process$intercept + process$slope * process$conflict)
+```
+
+
+We created a new variable called pred where we added the individual-specific intercepts and 
+individual specific slopes of within-person conflict. Note that the slope of conflict was multiplied 
+with the dichotomous conflict variable, such that the value of pred equals the individual
+specific intercept on days when there was no conflict reported.
+
+*Create graphs of predictions for observed data only*   
+1. Sort the dataset by relationship quality, conflict slope, ID, and daily conflict.   
+2. Sort the upper-level data frame by relationship quality, conflict slope and ID.  
+
+
+```{r}
+names(process)[names(process) == "relqual.x"] <- "relqual"
+ordprocess <- process[order(process$relqual, process$slope, process$id, process$conflict), ]
+ordcfs <- cfs[order(cfs$relqual, cfs$slope, cfs$id), ]
+```
+
+
+Sorting the data in this way helps to visualize individual panel plots in a way where your eye can 
+pick up patterns more easily.  
+
+##### Panel plots for low relationship quality group and high relationship quality group
+
+Here we superimposed the model-predicted regression line over the raw data for each member of the low and high relationship group respectively. 
+
+*Intimacy as a Function of Conflict: Raw Data and Model Predictions for the Low Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfrow = c(4, 8))
+for (i in lowlist){   #Subjects in low rq group
+  plot(process$conflict[process$id == i], process$intimacy[process$id == i],
+       ylab="intimacy", xlab="conflict (0,1)", type="p", pch=1, xlim=c(-.2, 1.2), ylim=c(0,10), 
+       main = paste(round(cfs$slope[cfs$id == i], digits = 3)))
+  lines(ordprocess$conflict[ordprocess$id == i], ordprocess$pred[ordprocess$id == i]) 
+}
+mtext("Low Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("conflict (0,1)", side = 1, outer = TRUE, line = -1.2)
+mtext("Intimacy", side = 2, outer = TRUE, line = -1.2)
+```
+
+
+We can see that although 
+most individuals with low-RQ have negative slopes between daily conflict and intimacy, there 
+are a few individuals who show no relationship or even a positive relationship.
+
+*Intimacy as a Function of Conflict: Raw Data and Model Predictions for the High Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mar = c(2.5, 2.5, 2.5, 1))
+par(mfrow = c(5, 8))
+for (i in highlist){ #Subjects in high rq group
+  plot(process$conflict[process$id == i], process$intimacy[process$id == i], 
+       ylab="intimacy", xlab="conflict (0,1)", type="p", pch=1, xlim=c(-.2, 1.2), ylim=c(0,10),
+       main = paste(round(cfs$slope[cfs$id == i], digits = 3)))
+  lines(ordprocess$conflict[ordprocess$id == i], ordprocess$pred[ordprocess$id == i])
+}
+mtext("High Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("conflict (0,1)", side = 1, outer = TRUE, line = -1.2)
+mtext("Intimacy", side = 2, outer = TRUE, line = -1.2)
+```
+
+
+We can see that there is 
+more heterogeneity here in the relationship between conflict and intimacy for high-RQ 
+individuals as opposed to low-RQ individuals, as there are many individuals with negative 
+relations between conflict and intimacy, but also many with no relationship or a positive 
+relationship.
+
+##### Spaghetti plots for low relationship quality group and high relationship quality group after multilevel model
+
+Here we plot the model-predicted regression line for each member in each group together in one panel. 
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfcol = c(1, 2))
+par(lwd = .5)
+#low relqual
+plot(process$conflict[process$relqual == 0], process$intimacy[process$relqual == 0], 
+     ylab="Intimacy", xlab="Conflict", type="n", ylim=c(0,8), main="Low Relationship Quality")
+for (i in cfs$id[cfs$relqual == 0]){
+  lines(ordprocess$conflict[ordprocess$id == i], ordprocess$pred[ordprocess$id == i]) 
+}
+predl<- 4.53219977 - 2.01061871 * process$conflict[process$relqual == 0] #fixed line for low group
+lines(process$conflict[process$relqual == 0], predl, col = "Red", lwd = 4)
+
+#high relqual
+plot(process$conflict[process$relqual == 1], process$intimacy[process$relqual == 1], 
+     ylab="intimacy", xlab="Cobflict", type="n", pch=4, ylim=c(0,8), main="High Relationship Quality")
+for (i in cfs$id[cfs$relqual == 1]){
+  lines(ordprocess$conflict[ordprocess$id == i], ordprocess$pred[ordprocess$id == i])
+}
+predh<-(4.53219977 + 0.64726123) + (- 2.01061871 + 1.01641068)*process$conflict[process$relqual==1]  #fixed line for high group
+lines(process$conflict[process$relqual == 1], predh, col = "Red", lwd = 4)
+mtext("Conflict Today (0=No,1=Yes)", side = 1, outer = TRUE, line = -0.8)
+```
+
+
+The red line represents the average, or fixed effect 
+of the relationship between daily conflict and intimacy, and the grey lines represent the person
+specific slopes of daily conflict on intimacy. Within these two plots we can clearly see the how 
+daily conflict affects intimacy for the average low-RQ and high-RQ person (red lines) as well as 
+the heterogeneity in these effects (grey lines). 
+
+##### Visualize results for selected IDs in low relationship quality group and high relationship quality group
+
+*Find percentiles for slope distribution for Low Relationship Quality Group*
+
+
+```{r}
+quantile(cfs$slope[cfs$relqual == 0], c(0.0, .05, .25, .50, .75, .95, 1.0))
+```
+
+
+*Panel plots for five selected IDs in Low RQ Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfcol = c(1, 5))
+for (i in c(45, 8, 47, 46, 41)){
+  plot(ordprocess$conflict[ordprocess$id == i], ordprocess$intimacy[ordprocess$id == i], 
+       ylab="Intimacy", xlab="Conflict", type="p", pch=1, ylim=c(0,8), main=paste("id =", i, sep = " "))
+  lines(ordprocess$conflict[ordprocess$id == i], ordprocess$pred[ordprocess$id == i])
+}
+mtext("Low Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("Conflict Today (0=No,1=Yes)", side = 1, outer = TRUE, line = -0.8)
+```
+
+
+*Find percentiles for slope distribution for High Relationship Quality Group*
+
+
+```{r}
+quantile(cfs$slope[cfs$relqual == 1], c(0.0, .05, .25, .50, .75, .95, 1.0))
+```
+
+
+*Panel plots for five selected IDs in High Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfcol = c(1, 5))
+for (i in c(59, 5, 14, 24, 29)){
+  plot(ordprocess$conflict[ordprocess$id == i], ordprocess$intimacy[ordprocess$id == i], 
+       ylab="Intimacy", xlab="Conflict", type="p", pch=1, ylim=c(0,8), main=paste("id =", i, sep = " "))
+  lines(ordprocess$conflict[ordprocess$id == i], ordprocess$pred[ordprocess$id == i])
+}
+mtext("High Relationship Quality", side = 3, outer = TRUE, line = -1.2)
+mtext("Conflict Today (0=No,1=Yes)", side = 1, outer = TRUE, line = -0.8)
+```
+
+
+*Spaghetti Plots for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+par(mfcol = c(1, 2))
+plot(ordprocess$conflict[ordprocess$id==45|ordprocess$id==8|ordprocess$id==47|ordprocess$id==46|ordprocess$id==41], 
+     ordprocess$intimacy[ordprocess$id==45|ordprocess$id==8|ordprocess$id==47|ordprocess$id==46|ordprocess$id==41], 
+     ylab="intimacy", xlab="conflict", type="p", pch=4, ylim=c(0,8), main="Low Relationship Quality", col=ordprocess$id)
+for (i in c(45, 8, 47, 46, 41)){
+  lines(ordprocess$conflict[ordprocess$id==i], ordprocess$pred[ordprocess$id==i])
+}
+predc<- 4.53219977 - 2.01061871*process$conflict[process$relqual==0] #fixed line for low group
+lines(process$conflict[process$relqual==0], predl, col="Red", lwd=4)
+
+plot(ordprocess$conflict[ordprocess$id==59|ordprocess$id==5|ordprocess$id==14|ordprocess$id==24|ordprocess$id==29], 
+     ordprocess$intimacy[ordprocess$id==59|ordprocess$id==5|ordprocess$id==14|ordprocess$id==24|ordprocess$id==29], 
+     ylab="intimacy", xlab="conflict", type="p", pch=4, ylim=c(0,8), main="High Relationship Quality", col=ordprocess$id)
+for (i in c(59, 5, 14, 24, 29)){
+  lines(ordprocess$conflict[ordprocess$id==i], ordprocess$pred[ordprocess$id==i])
+}
+predt<-(4.53219977 + 0.64726123) + (- 2.01061871 + 1.01641068)*process$conflict[process$relqual==1]  #fixed line for high group
+lines(process$conflict[process$relqual==1], predt, col="Red", lwd=4)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+## Extension: Three-Level Models
+
+`r if (!all(file.exists(file.path("data", c("cfs_1.csv", "cfs_2.csv", "dt.csv"))))) "The results in this section come from the original tutorial. Re-running these models requires the saved group assignments in \x60cfs_1.csv\x60, \x60cfs_2.csv\x60, and \x60dt.csv\x60."`
+### Randomization at the level-2 person's id
+#### Create a three-level data structure
+
+We first create a three-level data structure where people are nested within group. A group has people with low and high relationship quality.  
+
+
+```{r}
+#| reference: cell-21-1
+group <- 1:20
+cfs$group <- print(sample(group, 66, replace = TRUE))
+```
+
+```{r}
+#| reference: cell-21-2
+cfs_1 <- cfs[, c("id", "group")]
+#write.csv(cfs_1, file = "data/cfs_1.csv", row.names = FALSE)
+
+cfs_1 <- read.csv('data/cfs_1.csv')
+process3level_1 <- merge(process, cfs_1, all = TRUE, by = "id")
+
+names(process3level_1)[names(process3level_1) == "confcb.x"] <- "confcb"
+```
+
+
+Here randomization (treatment is having a low or high relationship quality) is at the person level. There are both such conditions within a group. 
+
+#### Run causal process model with AR(1) errors
+
+```{r}
+#| reference: cell-22-1
+model3level_1_diag <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual, data = process3level_1, 
+                       random = list(group = pdDiag(~ confcw * relqual), id = ~ confcw), 
+                       method = "REML",
+                       correlation = corAR1())
+summary(model3level_1_diag)
+```
+
+
+In this model we estimate no covariances at level 3. However, at the group level we have random effects for time-varying within-person conflict, relationship quality, and their interaction.
+
+To allow for separate covariances in each relationship quality condition we update the variance-covariance matrix at level 3. To fit this model we run
+
+
+```{r}
+#| reference: cell-23-1
+model3level_1_h <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual, data = process3level_1, 
+                          random = list(group = pdBlocked(list(~ confcw, ~0 + relqual + confcw:relqual)), id = ~ confcw), 
+                          method = "REML",
+                          correlation = corAR1())
+summary(model3level_1_h)
+```
+
+
+Of course, we could also estimate all six covariances at level 3. We fit this model by running
+
+
+```{r}
+#| reference: cell-24-1
+model3level_1_f <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual, data = process3level_1, 
+                       random = list(group = ~ confcw * relqual, id = ~ confcw), 
+                       method = "REML",
+                       control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim", optimMethod = "L-BFGS-B"),
+                       correlation = corAR1())
+```
+
+```{r}
+#| reference: cell-24-2
+summary(model3level_1_f)
+```
+
+
+We can compare these three models since their covariance structures of random effects are nested. 
+
+
+```{r}
+#| reference: cell-25-1
+lrtest(model3level_1_diag, model3level_1_h)
+```
+
+```{r}
+#| reference: cell-25-2
+lrtest(model3level_1_h, model3level_1_f)
+```
+
+
+#### Visualize results
+
+We choose the full model where a full covariance matrix of random effects is estimated as our final model to visualize model results.
+
+*Put the EBLUPs of the random effects into a separate dataet*
+
+```{r}
+#| reference: cell-26-1
+cfs <- ranef(model3level_1_f)
+names(cfs$id) <- c("ebintercept", "ebslope")
+cfs$id$group <- lapply(rownames(cfs$id), function (x) strsplit(x, '/')[[1]][1])
+cfs$id$id <- lapply(rownames(cfs$id), function (x) strsplit(x, '/')[[1]][2])
+
+relqual <- aggregate(relqual ~ id, data = process3level_1, mean)[, 2]
+confcb <- aggregate(confcb ~ id, data = process3level_1, mean)[, 2]
+
+id <- 1:66
+cfs_2 <- cbind(relqual, confcb, id)
+cfs$id$id <- as.numeric(cfs$id$id)
+cfs$id$group <- as.numeric(cfs$id$group)
+cfs$id <- merge(cfs$id, cfs_2, by = "id")
+
+cfs$group$group <- c(1:20) #Add in id numbers
+cfs$group$intercept_group <- 4.485959 + cfs$group$`(Intercept)`
+cfs$group$confcw_group <- -1.965060 + cfs$group$confcw
+cfs$group$relqual_group <- 0.734666 + cfs$group$relqual
+cfs$group$confcw_relqual_group <- 1.208781 + cfs$group$`confcw:relqual`
+
+cfs_f <- merge(cfs$id, cfs$group, by = "group")
+
+names(cfs_f)[names(cfs_f) == "relqual.x"] <- "relqualStatus"
+names(cfs_f)[names(cfs_f) == "relqual.y"] <- "relqual"
+
+cfs_f$intercept_id<- cfs_f$intercept_group + cfs_f$relqual_group*cfs_f$relqualStatus + cfs_f$ebintercept
+cfs_f$fixinter_id<-  cfs_f$intercept_group + cfs_f$relqual_group*cfs_f$relqualStatus #not used below
+cfs_f$slope_id<- cfs_f$confcw_group + cfs_f$confcw_relqual_group*cfs_f$relqualStatus + cfs_f$ebslope
+cfs_f$fixslope_id<- cfs_f$confcw_group + cfs_f$confcw_relqual_group*cfs_f$relqualStatus #not used below
+cfs_f$intercept_id_all <- cfs_f$intercept_group + cfs_f$relqual_group*cfs_f$relqualStatus + (-0.356088)*cfs_f$confcb + 
+  2.470589*cfs_f$confcb*cfs_f$relqualStatus + cfs_f$ebintercept
+```
+
+
+*Merge upper-level variables with the process data frame*
+
+```{r}
+#| reference: cell-27-1
+drops <- c("group","confcb", "(Intercept)", "confcw", "relqual", "confcw:relqual")
+cfs_f <- cfs_f[, !(names(cfs_f) %in% drops)]
+process3level_1 <- merge(process3level_1, cfs_f, all = TRUE, by = "id")
+```
+
+
+*Create predicted values based on within-subject causal model (adjusting for time and removing between-subjects variation)*
+
+```{r}
+#| reference: cell-28-1
+process3level_1$pred1 <-(process3level_1$intercept_id_all + process3level_1$slope_id*process3level_1$confcw + (-0.029160)*process3level_1$time7c)
+process3level_1$fitted <- fitted(model3level_1_f)
+```
+
+
+We created a new variable called pred1 which matches fitted values derived from the model.
+
+*Create model-based predicted values of intimacy as a function of conflict with time7c = 0*
+
+```{r}
+#| reference: cell-29-1
+process3level_1$pred <- (process3level_1$intercept_id + process3level_1$slope_id*process3level_1$conflict)
+```
+
+
+*Create graphs based on observed data only:*   
+
+Sort the dataset by relationship quality, conflict slope, ID, and daily conflict.
+
+
+```{r}
+#| reference: cell-30-1
+ordprocess3level_1<-process3level_1[order(process3level_1$relqual, process3level_1$slope_id, process3level_1$id, process3level_1$conflict),]
+```
+
+
+Sort the upper-level data frame by relationship quality, conflict slope and ID.
+
+
+```{r}
+#| reference: cell-31-1
+ordcfs_f <- cfs_f[order(cfs_f$relqualStatus, cfs_f$slope_id, cfs_f$id), ]
+```
+
+
+##### Panel plots for low relationship quality group and high relationship quality group
+
+*Intimacy as a Function of Conflict: Raw Data and Model Predictions for the Low Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-32-1
+low <- process3level_1[process3level_1$relqual == 0, ]
+lowlist <- unique(low$id)
+
+high <- process3level_1[process3level_1$relqual == 1, ]
+highlist <- unique(high$id)
+
+par(mar = c(3, 3, 3, 1))
+par(mfrow = c(4, 7))
+for (i in lowlist){   #Subjects in low rq group
+  plot(process3level_1$conflict[process3level_1$id==i], process3level_1$intimacy[process3level_1$id==i], 
+       ylab="intimacy", xlab="conflict (0,1)", type="p", pch=1, xlim=c(0, 1), ylim=c(0,10), 
+       main=paste(round(cfs_f$slope_id[cfs_f$id==i], digits=3)))
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i]) 
+}
+mtext("Low Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("conflict (0,1)", side=1, outer=TRUE, line=-1.2)
+mtext("Intimacy", side=2, outer = TRUE, line=-1.2)
+```
+
+
+*Intimacy as a Function of Conflict: Raw Data and Model Predictions for the High Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 12
+#| fig-height: 12
+#| reference: cell-33-1
+par(mar = c(3, 3, 3, 1))
+par(mfrow = c(5, 8))
+for (i in highlist){   #Subjects in high rq group
+  plot(process3level_1$conflict[process3level_1$id==i], process3level_1$intimacy[process3level_1$id==i], 
+       ylab="intimacy", xlab="conflict (0,1)", type="p", pch=1, xlim=c(0, 1), ylim=c(0,10), 
+       main=paste(round(cfs_f$slope_id[cfs_f$id==i], digits=3)))
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i]) 
+}
+mtext("High Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("conflict (0,1)", side=1, outer=TRUE, line=-1.2)
+mtext("Intimacy", side=2, outer = TRUE, line=-1.2)
+```
+
+
+##### Spaghetti Plots for Low and High Relationship Quality Groups
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-34-1
+par(mfcol = c(1, 2))
+par(lwd = .5)
+#low relqual
+plot(process3level_1$conflict[process3level_1$relqual==0], process3level_1$intimacy[process3level_1$relqual==0], 
+     ylab="Intimacy", xlab="Conflict", type="n", ylim=c(0,8), main="Low Relationship Quality")
+for (i in cfs_f$id[cfs_f$relqualStatus==0]){
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i])
+}
+predl<- 4.485959 - 1.965060*process3level_1$conflict[process3level_1$relqual==0] #fixed line for low group
+lines(process3level_1$conflict[process3level_1$relqual==0], predl, col="Red", lwd=4)
+
+#high relqual
+plot(process3level_1$conflict[process3level_1$relqual==1], process3level_1$intimacy[process3level_1$relqual==1], 
+     ylab="Intimacy", xlab="Conflict", type="n", ylim=c(0,8), main="High Relationship Quality")
+for (i in cfs_f$id[cfs_f$relqualStatus==1]){
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i])
+}
+predl<- (4.485959 + 0.734666) + (-1.965060 + 1.208781)*process3level_1$conflict[process3level_1$relqual==1] #fixed line for high group
+lines(process3level_1$conflict[process3level_1$relqual==1], predl, col="Red", lwd=4)
+```
+
+
+##### Visualize results for selected IDs in low relationship quality group and high relationship quality group
+
+*Find percentiles for slope distribution for Low Relationship Quality Group*
+
+
+```{r}
+#| reference: cell-35-1
+quantile(cfs_f$slope_id[cfs_f$relqualStatus==0], c(0.0, .05, .25, .50, .75, .95, 1.0))
+```
+
+
+*Panel plots for seven selected IDs in Low RQ Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-36-1
+par(mfcol=c(1,7))
+for (i in c(48, 45, 26, 28, 46, 41, 21)){
+  plot(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$intimacy[ordprocess3level_1$id==i], 
+       ylab="Intimacy", xlab="Conflict", type="p", pch=1, ylim=c(0,8), main=paste("id =", i, sep = " "))
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i])
+}
+mtext("Low Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+*Find percentiles for slope distribution for High Relationship Quality Group*
+
+```{r}
+#| reference: cell-37-1
+quantile(cfs_f$slope_id[cfs_f$relqualStatus==1], c(0.0, .05, .25, .50, .75, .95, 1.0))
+```
+
+
+*Panel plots for seven selected IDs in High Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-38-1
+par(mfcol=c(1,7))
+for (i in c(11, 59, 61, 55, 15, 29, 31)){
+  plot(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$intimacy[ordprocess3level_1$id==i], 
+       ylab="Intimacy", xlab="Conflict", type="p", pch=1, ylim=c(0,8), main=paste("id =", i, sep = " "))
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i])
+}
+mtext("High Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+*Spaghetti Plots for selected IDs in the low RQ group and high RQ group after Multilevel Model*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-39-1
+par(mfcol=c(1,2))
+plot(ordprocess3level_1$conflict[ordprocess3level_1$id==48|ordprocess3level_1$id==45|ordprocess3level_1$id==26|
+     ordprocess3level_1$id==28|ordprocess3level_1$id==46|ordprocess3level_1$id==41|ordprocess3level_1$id==21], 
+     ordprocess3level_1$intimacy[ordprocess3level_1$id==48|ordprocess3level_1$id==45|ordprocess3level_1$id==26|
+     ordprocess3level_1$id==28|ordprocess3level_1$id==46|ordprocess3level_1$id==41|ordprocess3level_1$id==21], 
+     ylab="intimacy", xlab="conflict", type="p", pch=4, ylim=c(0,8), main="Low Relationship Quality", 
+     col=ordprocess3level_1$id)
+for (i in c(48, 45, 26, 28, 46, 41, 21)){
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i])
+}
+predc<- 4.485959 - 1.965060*process3level_1$conflict[process3level_1$relqual==0] #fixed line for low group
+lines(process3level_1$conflict[process3level_1$relqual==0], predc, col="Red", lwd=4)
+
+plot(ordprocess3level_1$conflict[ordprocess3level_1$id==11|ordprocess3level_1$id==59|ordprocess3level_1$id==61|
+     ordprocess3level_1$id==55|ordprocess3level_1$id==15|ordprocess3level_1$id==29|ordprocess3level_1$id==31], 
+     ordprocess3level_1$intimacy[ordprocess3level_1$id==11|ordprocess3level_1$id==59|ordprocess3level_1$id==61|
+     ordprocess3level_1$id==55|ordprocess3level_1$id==15|ordprocess3level_1$id==29|ordprocess3level_1$id==31], 
+     ylab="intimacy", xlab="conflict", type="p", pch=4, ylim=c(0,8), main="High Relationship Quality", 
+     col=ordprocess3level_1$id)
+for (i in c(11, 59, 61, 55, 15, 29, 31)){
+  lines(ordprocess3level_1$conflict[ordprocess3level_1$id==i], ordprocess3level_1$pred[ordprocess3level_1$id==i])
+}
+predc<- (4.485959 + 0.734666) + (-1.965060 + 1.208781)*process3level_1$conflict[process3level_1$relqual==1] #fixed line for high group
+lines(process3level_1$conflict[process3level_1$relqual==1], predc, col="Red", lwd=4)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+### Randomization at the level-3 group's id
+
+We first create a three-level data structure where people are nested within group. A group has people with either low or high relationship quality, but not both.
+
+
+```{r}
+#| reference: cell-40-1
+dt <- data.frame(unique(cfs_1$group))
+names(dt)[names(dt) == "unique.cfs_1.group."] <- "group"
+
+relqual_a <- 0:1
+dt$relqual_a <- print(sample(relqual_a, 20, replace = TRUE))
+```
+
+```{r}
+#| reference: cell-40-2
+#write.csv(dt, file = "data/dt.csv", row.names = FALSE)
+
+cfs_2 <- merge(dt, cfs_1, all = TRUE, by = "group")
+#write.csv(cfs_2, file = "data/cfs_2.csv", row.names = FALSE)
+
+cfs_2 <- read.csv('data/cfs_2.csv')
+dt <- read.csv('data/dt.csv')
+
+process3level_2 <- merge(process, cfs_2, all = TRUE, by = "id")
+names(process3level_2)[names(process3level_2) == "confcb.x"] <- "confcb"
+```
+
+
+Here randomization (treatment is having a low or high relationship quality) is at the group level. There is only one condition within a group. 
+
+
+```{r}
+#| reference: cell-41-1
+model3level_2 <- lme(fixed = intimacy ~ time7c + confcw * relqual_a + confcb * relqual_a, data = process3level_2,
+                       random = list(group = ~ confcw, id = ~ confcw),
+                       control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim"),
+                       correlation = corAR1())
+summary(model3level_2)
+```
+
+
+At the group level we have random effects for time-varying within-person conflict only since relationship quality condition occurs at the group level.
+
+#### Visualize results
+
+*Put the EBLUPs of the random effects into a separate dataet*
+
+
+```{r}
+#| reference: cell-42-1
+cfs <- ranef(model3level_2)
+names(cfs$id) <- c("ebintercept", "ebslope")
+cfs$id$group <- lapply(rownames(cfs$id), function (x) strsplit(x, '/')[[1]][1])
+cfs$id$id <- lapply(rownames(cfs$id), function (x) strsplit(x, '/')[[1]][2])
+cfs$id$id <- as.numeric(cfs$id$id)
+cfs$id$group <- as.numeric(cfs$id$group)
+
+cfs$group$group <- c(1:20) #Add in id numbers
+cfs$group <- merge(cfs$group, dt, by = "group")
+cfs$group$intercept_group <- 5.097364 - 0.472444*cfs$group$relqual_a + cfs$group$`(Intercept)`
+cfs$group$confcw_group <- -1.333144 + (-0.099535)*cfs$group$relqual_a + cfs$group$confcw
+
+cfs_f <- merge(cfs$id, cfs$group, by = "group")
+
+cfs_f$intercept_id<- cfs_f$intercept_group + cfs_f$ebintercept
+cfs_f$fixinter_id<-  cfs_f$intercept_group  #not used below
+cfs_f$slope_id<- cfs_f$confcw_group + cfs_f$ebslope
+cfs_f$fixslope_id<- cfs_f$confcw_group  #not used below
+```
+
+
+*Merge upper-level variables with the process data frame*
+
+```{r}
+#| reference: cell-43-1
+drops <- c("group", "(Intercept)", "confcw", "ebintercept", "ebslope")
+cfs_f <- cfs_f[, !(names(cfs_f) %in% drops)]
+process3level_2 <- merge(process3level_2, cfs_f, all = TRUE, by = "id")
+names(process3level_2)[names(process3level_2) == "relqual_a.y"] <- "relqual_a"
+```
+
+
+*Create model-based predicted values of intimacy as a function of conflict with time7c = 0*
+
+```{r}
+#| reference: cell-44-1
+process3level_2$pred <- (process3level_2$intercept_id + process3level_2$slope_id*process3level_2$conflict)
+```
+
+
+*Create graphs based on observed data only:*   
+
+Sort the dataset by relationship quality, conflict slope, ID, and daily conflict.
+
+
+```{r}
+#| reference: cell-45-1
+ordprocess3level_2<-process3level_2[order(process3level_2$relqual_a, process3level_2$slope_id, process3level_2$id, process3level_2$conflict),]
+```
+
+
+Sort the upper-level data frame by relationship quality, conflict slope and ID.
+
+
+```{r}
+#| reference: cell-46-1
+ordcfs_f <- cfs_f[order(cfs_f$relqual_a, cfs_f$slope_id, cfs_f$id), ]
+```
+
+
+##### Panel plots for low relationship quality group and high relationship quality group
+
+*Intimacy as a Function of Conflict: Raw Data and Model Predictions for the Low Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-47-1
+low <- process3level_2[process3level_2$relqual_a == 0, ]
+lowlist <- unique(low$id)
+
+high <- process3level_2[process3level_2$relqual_a == 1, ]
+highlist <- unique(high$id)
+
+par(mar = c(3, 3, 3, 1))
+par(mfrow = c(4, 7))
+for (i in lowlist){   #Subjects in low rq group
+  plot(process3level_2$conflict[process3level_2$id==i], process3level_2$intimacy[process3level_2$id==i], 
+       ylab="intimacy", xlab="conflict (0,1)", type="p", pch=1, xlim=c(0, 1), ylim=c(0,10), 
+       main=paste(round(cfs_f$slope_id[cfs_f$id==i], digits=3)))
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i]) 
+}
+mtext("Low Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("conflict (0,1)", side=1, outer=TRUE, line=-1.2)
+mtext("Intimacy", side=2, outer = TRUE, line=-1.2)
+```
+
+
+*Intimacy as a Function of Conflict: Raw Data and Model Predictions for the High Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 12
+#| fig-height: 12
+#| reference: cell-48-1
+par(mar = c(3, 3, 3, 1))
+par(mfrow = c(5, 8))
+for (i in highlist){   #Subjects in high rq group
+  plot(process3level_2$conflict[process3level_2$id==i], process3level_2$intimacy[process3level_2$id==i], 
+       ylab="intimacy", xlab="conflict (0,1)", type="p", pch=1, xlim=c(0, 1), ylim=c(0,10), 
+       main=paste(round(cfs_f$slope_id[cfs_f$id==i], digits=3)))
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i]) 
+}
+mtext("High Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("conflict (0,1)", side=1, outer=TRUE, line=-1.2)
+mtext("Intimacy", side=2, outer = TRUE, line=-1.2)
+```
+
+
+##### Spaghetti Plots for Low and High Relationship Quality Groups
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-49-1
+par(mfcol = c(1, 2))
+par(lwd = .5)
+#low relqual
+plot(process3level_2$conflict[process3level_2$relqual_a==0], process3level_2$intimacy[process3level_2$relqual_a==0], 
+     ylab="Intimacy", xlab="Conflict", type="n", ylim=c(0,8), main="Low Relationship Quality")
+for (i in cfs_f$id[cfs_f$relqual_a==0]){
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i])
+}
+predl<- 5.097364 - (-1.333144)*process3level_2$conflict[process3level_2$relqual_a==0] #fixed line for low group
+lines(process3level_2$conflict[process3level_2$relqual_a==0], predl, col="Red", lwd=4)
+
+#high relqual
+plot(process3level_2$conflict[process3level_2$relqual_a==1], process3level_2$intimacy[process3level_2$relqual_a==1], 
+     ylab="Intimacy", xlab="Conflict", type="n", ylim=c(0,8), main="High Relationship Quality")
+for (i in cfs_f$id[cfs_f$relqual_a==1]){
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i])
+}
+predl<- (5.097364 -0.472444) + (-1.333144 -0.099535)*process3level_2$conflict[process3level_2$relqual_a==1] #fixed line for high group
+lines(process3level_2$conflict[process3level_2$relqual_a==1], predl, col="Red", lwd=4)
+```
+
+
+##### Visualize results for selected IDs in low relationship quality group and high relationship quality group
+
+*Find percentiles for slope distribution for Low Relationship Quality Group*
+
+
+```{r}
+#| reference: cell-50-1
+quantile(cfs_f$slope_id[cfs_f$relqual_a==0], c(0.0, .05, .25, .50, .75, .95, 1.0))
+```
+
+
+*Panel plots for seven selected IDs in Low RQ Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-51-1
+par(mfcol=c(1,7))
+for (i in c(48, 58, 66, 10, 37, 21, 31)){
+  plot(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$intimacy[ordprocess3level_2$id==i], 
+       ylab="Intimacy", xlab="Conflict", type="p", pch=1, ylim=c(0,8), main=paste("id =", i, sep = " "))
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i])
+}
+mtext("Low Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+*Find percentiles for slope distribution for High Relationship Quality Group*
+
+```{r}
+#| reference: cell-52-1
+quantile(cfs_f$slope_id[cfs_f$relqual_a==1], c(0.0, .05, .25, .50, .75, .95, 1.0))
+```
+
+
+*Panel plots for seven selected IDs in High Relationship Quality Group*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-53-1
+par(mfcol=c(1,7))
+for (i in c(38, 59, 8, 46, 33, 12, 3)){
+  plot(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$intimacy[ordprocess3level_2$id==i], 
+       ylab="Intimacy", xlab="Conflict", type="p", pch=1, ylim=c(0,8), main=paste("id =", i, sep = " "))
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i])
+}
+mtext("High Relationship Quality", side=3, outer=TRUE, line=-1.2)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+*Spaghetti Plots for selected IDs in the low RQ group and high RQ group after Multilevel Model*
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 10
+#| reference: cell-54-1
+par(mfcol=c(1,2))
+plot(ordprocess3level_2$conflict[ordprocess3level_2$id==48|ordprocess3level_2$id==58|ordprocess3level_2$id==66|
+     ordprocess3level_2$id==10|ordprocess3level_2$id==37|ordprocess3level_2$id==21|ordprocess3level_2$id==31], 
+     ordprocess3level_2$intimacy[ordprocess3level_2$id==48|ordprocess3level_2$id==58|ordprocess3level_2$id==66|
+     ordprocess3level_2$id==10|ordprocess3level_2$id==37|ordprocess3level_2$id==21|ordprocess3level_2$id==31], 
+     ylab="intimacy", xlab="conflict", type="p", pch=4, ylim=c(0,8), main="Low Relationship Quality", 
+     col=ordprocess3level_2$id)
+for (i in c(48, 58, 66, 10, 37, 21, 31)){
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i])
+}
+predc<- 5.097364 - (-1.333144)*process3level_2$conflict[process3level_2$relqual_a==0] #fixed line for low group
+lines(process3level_2$conflict[process3level_2$relqual_a==0], predc, col="Red", lwd=4)
+
+plot(ordprocess3level_2$conflict[ordprocess3level_2$id==38|ordprocess3level_2$id==59|ordprocess3level_2$id==8|
+     ordprocess3level_2$id==46|ordprocess3level_2$id==33|ordprocess3level_2$id==12|ordprocess3level_2$id==3], 
+     ordprocess3level_2$intimacy[ordprocess3level_2$id==38|ordprocess3level_2$id==59|ordprocess3level_2$id==8|
+     ordprocess3level_2$id==46|ordprocess3level_2$id==33|ordprocess3level_2$id==12|ordprocess3level_2$id==3], 
+     ylab="intimacy", xlab="conflict", type="p", pch=4, ylim=c(0,8), main="High Relationship Quality", 
+     col=ordprocess3level_2$id)
+for (i in c(38, 59, 8, 46, 33, 12, 3)){
+  lines(ordprocess3level_2$conflict[ordprocess3level_2$id==i], ordprocess3level_2$pred[ordprocess3level_2$id==i])
+}
+predc<- (5.097364 -0.472444) + (-1.333144 -0.099535)*process3level_2$conflict[process3level_2$relqual_a==1] #fixed line for high group
+lines(process3level_2$conflict[process3level_2$relqual_a==1], predc, col="Red", lwd=4)
+mtext("Conflict Today (0=No,1=Yes)", side=1, outer=TRUE, line=-0.8)
+```
+
+
+## References
+
+1. Bolger, Niall, and Jean-Philippe Laurenceau. 2013. 
+   *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*. 
+   New York: Guilford Press.
+
+2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002. 
+   *Hierarchical Linear Models: Applications and Data Analysis Methods*. 
+   2nd ed. Thousand Oaks, CA: SAGE Publications.

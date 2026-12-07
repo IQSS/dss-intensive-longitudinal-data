@@ -1,0 +1,923 @@
+---
+title: "Examining Between-Person Differences in Growth"
+---
+
+```{r}
+#| include: false
+source("reference-results/use-saved.R")
+use_saved_results("reference-results/growth-differences.json", TRUE)
+for (script in c("lcga", "gmm-intercept", "gmm-slope")) {
+  knitr::read_chunk(file.path("models", paste0(script, ".R")))
+}
+```
+## Overview
+
+As an extension of the previous chapter, this chapter now works through alternative frameworks for examining between-person differences in growth. Growth models with time-invariant covariates such as treatment status in the previous chapter are useful for studying differences in average growth trajectories but have limited utility for examining differences in other aspects of the within-person change process and the between-person differences in that process. Without extension, such time-invariant covariate models tell us nothing about differences in the variances and covariance among growth factors, residual variability, and the structure of within-person changes. Part I of this chapter applies the multiple-groups framework to examine differences in any aspect of the growth model where groups are defined a priori and explicitly measured. Extending the logic of multiple groups mixed effects model, Part II of this chapter applies the growth mixture models to search for developmental differences in unmeasured groups that are to be identified post hoc. These extensions can provide additional insight into how and why individuals differ in their development.   
+
+## Multiple-Groups Modeling for Group Differences
+
+We use the intimacy treatment dataset for demonstration, the same data used in the previous chapter. 
+
+### Research questions
+
+The multiple-groups framework provides additional flexibility in understanding group differences in the amount of variation at both level-1 and level-2. By applying this framework, we examine between the treatment and control groups:  
+(1)	Does the structure of within-person growth vary across groups? If yes, then how?  
+(2)	Does the variability in the intercept and slope vary across groups? If yes, which group’s growth trajectories are more different from one another?  
+(3)	Does the residual variance vary across groups? If yes, which group has more variability remained in the outcome after accounting for the growth model?  
+
+These aspects of group differences are difficult to study using the time-invariant covariate models discussed in the previous chapter, but they can be studied with the multiple-groups linear mixed effects models discussed here. Our study is a good application of the multiple-groups approach because it is reserved for inquiry into differences between a relatively small number of groups that are designated by a single categorical variable. In our case, we have two groups defined by the treatment status.   
+
+### Multiple-groups multilevel model (mixed effects model) equations
+
+The multiple-groups linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each group. Within each group, the level-1 model is similar to the linear growth model in the previous chapter, but with an additional group-specific designation given by the superscript (g). The level-1 model is specified as:
+
+Level 1:
+
+$$
+Y_{ij}^{(g)}=\beta_{0j}^{(g)}+\beta_{1j}^{(g)}T_{ij}^{(g)}+\epsilon_{ij}^{(g)}
+$$
+
+
+The group-specific level-2 equations are written as:
+
+Level 2:
+
+$$
+\beta_{0j}^{(g)}=\gamma_{00}^{(g)}+\mu_{0j}^{(g)}
+$$
+
+
+$$
+\beta_{1j}^{(g)}=\gamma_{10}^{(g)}+\mu_{1j}^{(g)}
+$$
+
+
+### Multiple-groups mixed effects model interpretation: fixed effects
+
+$\gamma_{00}^{(g)}$ are group-specific means of the intimacy level at time 0.  
+$\gamma_{10}^{(g)}$ are group-specific means of change in intimacy per week.  
+
+### Multiple-groups mixed effects model interpretation: between-person random effects
+
+Coefficients $\mu_{0j}^{(g)}$ and $\mu_{1j}^{(g)}$ capture the (assumed-to-be) random deviations of individuals from the respective group-specific means in terms of intercepts and slopes, respectively. The individual deviations are assumed to follow a multivariate normal distribution in each group with zero means, estimated variances and a covariance, for example,  
+
+
+$$
+Var\left(\begin{array}{cc}\mu_{0j}^{(g)}\\\mu_{1j}^{(g)}\end{array}\right)=
+\left(\begin{array}{cc}\tau_{00}^{(g)} & \tau_{01}^{(g)}\\\tau_{10}^{(g)} & \tau_{11}^{(g)}\end{array}\right)=T_{au}
+$$
+
+
+Covariance metrices of random effects are always square matrices with variances on the diagonal and symmetric covariances on the off-diagonals. 
+
+### Multiple-groups mixed effects model interpretation: within-person random effects
+
+The $\epsilon_{ij}^{(g)}$ captures the extent to which a woman’s intimacy on a given week deviates above or below the value predicted by her specific regression line in each group. We could assume $\epsilon_{ij}^{(g)}$’s are normally distributed random variables with a mean of zero and variance $(\sigma^{2})^{(g)}$. Usually with intensive longitudinal data, we allow for serial (auto-)correlation as following:
+
+
+$$
+\epsilon_{ij}^{(g)}=\rho\epsilon_{i-1,j}^{(g)}+\nu_{ij}^{(g)}
+$$
+
+
+Where $\epsilon_{i-1,j}^{(g)}$ is the prior time point’s residual in each group and $\nu_{ij}^{(g)}$ is an additional well-behaved random residual in each group. We also assume here that the serial (auto)correlation among residuals is the same across groups.
+
+### Variants of this model 
+
+In essence, the data are split by the grouping variable—the treatment status, and separate growth models are fit to each group simultaneously.  
+
+The multilevel model of the above equations is specified with each parameter of the linear grwoth model as group specific (each parameter is superscripted by (g)). In practice, variants of this model are fit to articulate and test specific types of group differences. Typically, four models, ordered to allow for more and more group specificity, are estimated and compared.  
+
+The first model (M1) is the *invariance* model where all estimated parameters are invariant (identical) across groups. This model has the fewest parameters (simplest model) and is even simpler than the linear growth model with time-invariant covariate (treatment status) described in the previous chapter. One set of parameters is used to describe change, without any group specificity.  
+
+The second model (M2) is the *means* model where the latent variable means, $\gamma_{00}^{(g)}$ and $\gamma_{10}^{(g)}$ are estimated separately for each group, while all other parameters remain invariant across groups. This model follows the logic of commonly utilized statistical models, such as in the analysis of variance and independent samples t-test, which are used to examine differences in group-level means. This model maps directly onto the linear growth model with a single dichotomous time-invariant covariate (treatment status) of the intercept and slope described in the previous chapter.  
+
+The third model (M3) is the *means and covariances* model and allows for group-specific latent variable means ($\gamma_{00}^{(g)}$ and $\gamma_{10}^{(g)}$), variances ($\mu_{0j}^{(g)}$ and $\mu_{1j}^{(g)}$) and covariances (Cov($\mu_{0j}^{(g)}$, $\mu_{1j}^{(g)}$)), while the remaining parameters (i.e., residual variance) are held invariant across groups.  
+
+Finally, the fourth model (M4) is the *means, covariances, and residual variances* model where all estimated parameters are allowed to be group specific.  
+
+By comparing the relative fit of these four models, we can identify if and how the groups differ from one another with respect to (1) average growth trajectory, (2) the magnitude of between-person variability and coverability of the growth trajectories, and (3) the magnitude of unexplained within-person variability over time. 
+
+### Intimacy treatment example
+
+Example data for this chapter are the same data used in the previous chapter-the intimacy treatment data. We will not visualize the data before analysis since we already did this in the previous chapter.
+
+#### Run multiple-groups linear growth model with AR(1) errors
+
+As before, the longitudinal data are organized in the long format with multiple records per person. The outcome variable is the weekly intimacy score of wife. The grouping variable is treatment status (treatment variable), coded 0 for the control group and coded 1 for the treatment group. We additionally introduce another grouping variable (control variable) that is coded in the opposite way of treatment variable. That is, control variable is coded 0 for the treatment group and coded 1 for the control group. These two variables are used to invoke multiple-groups within the nlme package. The flexibility of *nlme()* function in nlme package allows for the direct estimation of these models.  
+
+*Load the packages we will need*
+
+```{r}
+#| results: 'hide'
+library(nlme)
+```
+
+
+*Load the time course data and create another grouping variable*
+
+```{r}
+#set file path for data file
+filepath <- "data/time.csv"
+#read in the .csv file
+time <- read.csv(filepath, header = TRUE)
+#create another grouping variable
+time$control <- 1 - (time$treatment)
+
+head(time, 20)
+```
+
+
+##### The first approach of model-fitting
+
+The equation for the multiple-groups model is written in two parts, each of which is invoked when one of the dummy grouping variables equals 1. In the first part treatment variable is multiplied by a linear growth model with betas as fixed effects and ds as random coefficients. Since treatment variable is coded 1 for treatment group, this part of the model is for the treatment group of wives. Thus, betas are the means of the intercept and slope, and ds are the random coefficients for the treatment group. In the second part of the model, control variable is multiplied by a linear growth model with betas as fixed effects and ds as random coefficients. Since control variable is coded 1 for the control group, this part of the model is invoked for the control group of wives. Thus, betas are the means of the intercept and slope, and ds are the random coefficients for the control group.  
+
+The next lines of code specifies the datafile for analysis and lists the fixed and random effects. The *group* argument follows and indicates that the random effects apply over participants, and the *start* argument provides the starting values for the fixed effects. The *weights* argument is then used to allow for group-specific level-1 residual variances. The *varIdent* option specifies that the residual variances should be organized as a matrix with no off-diagonal elements and *form* is used to specify a variance covariate, which allows for a heteroskedastic error structure that differs by treatment status. The *correlation* argument specifies the autocorrelation among residuals over time. Finally, the *control* argument is used to obtain additional output that is useful when diagnosing problems with model convergence. Here the argument indicates that the parameter estimates obtained at the last iteration should be output, even if convergence issues are encountered. The *summary* function is used to obtain the output from fitting the model.   
+ 
+###### Model M1: invariance model
+
+In this model, the mean intercept and slope are invariant over groups. The latent variable covariance matrix (i.e., intercept and slope variances and covariance) is also invariant over groups.  
+
+
+```{r}
+mg1.approach1.nlme <- nlme(intimacy ~ treatment *
+                             ((beta_1 + d_1i) + (beta_2 + d_2i) * time01) +
+                             control *
+                               ((beta_1 + d_1i) + (beta_2 + d_2i) * time01),
+                           data = time,
+                           fixed = beta_1 + beta_2 ~ 1,
+                           random = d_1i + d_2i ~ 1,
+                           group = ~id,
+                           start = c(3, 0.7),
+                           correlation = corAR1(form = ~time | id),
+                           control = (list(returnObject = TRUE)))
+
+summary(mg1.approach1.nlme)
+```
+
+
+###### Model M2: means model
+
+In this model, each group has its own mean intercept and slope, but the latent variable covariance matrix (i.e., intercept and slope variances and covariance) is invariant over groups.  
+
+
+```{r}
+mg2.approach1.nlme <- nlme(intimacy ~ treatment *
+                             ((beta_1_T + d_1i) + (beta_2_T + d_2i) * time01) +
+                             control *
+                               ((beta_1_C + d_1i) + (beta_2_C + d_2i) * time01),
+                           data = time,
+                           fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~1,
+                           random = d_1i + d_2i ~ 1,
+                           group = ~id,
+                           start = c(3, 0.7, 3, 0.7),
+                           correlation = corAR1(form = ~time | id),
+                           control = (list(returnObject = TRUE)))
+
+summary(mg2.approach1.nlme)
+```
+
+
+###### Model M3: means and covariances model
+
+In this model, each group has its own mean intercept and slope. The *random* argument specifies a *Blocked* structure for latent variable covariance matrix. The *Blocked* structure estimates correlations (or covariances) among random effects within each group and will fix the across-group correlations to zero.  
+
+
+```{r}
+mg3.approach1.nlme <- nlme(intimacy ~ treatment *
+                             ((beta_1_T + d_1i_T) + (beta_2_T + d_2i_T)*time01)
+                           + control *
+                             ((beta_1_C + d_1i_C) + (beta_2_C + d_2i_C)*time01),
+                           data = time,
+                           fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~1,
+                           random = pdBlocked(list(d_1i_T + d_2i_T ~ 1,
+                                                   d_1i_C + d_2i_C ~ 1)),
+                           group = ~id,
+                           start = c(3, 0.7, 3, 0.7),
+                           correlation = corAR1(form = ~time | id),
+                           control = (list(returnObject = TRUE)))
+
+summary(mg3.approach1.nlme)
+```
+
+
+###### Model M4: means, covariances, and residual variance model
+
+In this model, on top of M3, it further allows for the different residual variances across the two groups.
+
+
+```{r}
+mg4.approach1.nlme <- nlme(intimacy ~ treatment *
+                             ((beta_1_T + d_1i_T) + (beta_2_T + d_2i_T)*time01)+
+                             control *
+                               ((beta_1_C + d_1i_C) + (beta_2_C+d_2i_C)*time01),
+                           data = time,
+                           fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~1,
+                           random = pdBlocked(list(d_1i_T + d_2i_T ~ 1,
+                                                   d_1i_C + d_2i_C ~ 1)),
+                           group = ~id,
+                           start = c(3, 0.7, 3, 0.7),
+                           correlation = corAR1(form = ~time | id),
+                           weights = varIdent(form = ~ 1 | factor(treatment)),
+                           control = (list(returnObject = TRUE)))
+
+summary(mg4.approach1.nlme)
+```
+
+
+##### The second approach of model-fitting
+
+The models above can be specified in an alternative way. In that way, the syntax is simpler, but the running process is slower. 
+
+###### Model M1: invariance model
+
+
+```{r}
+mg1.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
+                           data = time,
+                           fixed = beta_1 + beta_2 ~ 1,
+                           random = d_1i + d_2i ~ 1,
+                           groups = ~ id,
+                           start = c(3, 0.7),
+                           correlation = corAR1(form = ~time | id))
+
+summary(mg1.approach2.nlme)
+```
+
+
+###### Model M2: means model
+
+
+```{r}
+mg2.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
+                           data = time,
+                           fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
+                           random = d_1i + d_2i ~ 1,
+                           groups = ~ id,
+                           start = c(3, 3, 0.7, 0.7),
+                           correlation = corAR1(form = ~time | id))
+
+summary(mg2.approach2.nlme)
+```
+
+
+###### Model M3: means and covariances model
+
+
+```{r}
+mg3.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
+                           data = time,
+                           fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
+                           random = d_1i + d_2i ~ factor(treatment) - 1,
+                           groups = ~id,
+                           start = c(3, 3, 0.7, 0.7),
+                           correlation = corAR1(form = ~time | id))
+
+summary(mg3.approach2.nlme)
+```
+
+
+###### Model M4: means, covariances, and residuals model
+
+
+```{r}
+mg4.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
+                           data = time,
+                           fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
+                           random = d_1i + d_2i ~ factor(treatment) - 1,
+                           groups = ~id,
+                           start = c(3, 3, 0.7, 0.7),
+                           correlation = corAR1(form = ~time | id),
+                           weights = varIdent(form = ~ 1 | factor(treatment)))
+
+summary(mg4.approach2.nlme)
+```
+
+
+##### Yet another approach to fitting Model M4 - fitting separate models for each group
+
+###### Model M4: means, covariances, and residuals model
+
+
+```{r}
+mg4.approach3.nlme0 <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i)*time01,
+                            data = time,
+                            fixed = beta_1 + beta_2 ~ 1,
+                            random = d_1i + d_2i ~ 1,
+                            groups = ~id,
+                            start = c(3, 0.7),
+                            correlation = corAR1(form = ~time | id),
+                            subset = treatment == 0)
+
+summary(mg4.approach3.nlme0)
+```
+
+
+```{r}
+mg4.approach3.nlme1 <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i)*time01,
+                            data = time,
+                            fixed = beta_1 + beta_2 ~ 1,
+                            random = d_1i + d_2i ~ 1,
+                            groups = ~id,
+                            start = c(3, 0.7),
+                            correlation = corAR1(form = ~time | id),
+                            subset = treatment == 1)
+
+summary(mg4.approach3.nlme1)
+```
+
+
+##### Results
+
+Table below reports the parameter estimates from Models M1, M2, M3, and M4. 
+
+![](images/growth-differences/tableResult1.png)
+
+We walk through the parameter estimates from M4. Parameter estimates from M3 to M1 have less and less group-specific estimates, and more and more parameters are invariant across groups. All estimates in Model M4 are now group specific except the one for autocorrelation among residuals. Thus, the control group has a mean intercept of 2.899 and a mean linear slope of 0.735 units increase per week. The standard deviation of the intercept is 0.810, the standard deviation of the slope is 1.190, and the intercept-slope correlation is -0.564. Finally, the level-1 residual standard deviation is 1.216. 
+
+The treatment group has a mean intercept of 2.843 and a mean linear slope of 1.657 units increase per week. The standard deviation of the intercept is 0.794, the standard deviation of the slope is 1.461, and the intercept-slope correlation is -0.349. Finally, the level-1 residual standard deviation is 1.216 * 1.134 = 1.379. 
+
+#### Compare models
+
+Contrasted with the inclusion of time-invariant predictors covered in the previous chapter, the multiple-groups framework provides some additional opportunities for examining between-person differences in growth. By comparing the relative fit of the four fitted models, M1 to M4, we can identify if and how the groups differ from one another with respect to their means (M2), means and covariances (M3), and means, covariances, and residuals (M4). 
+
+##### Method for model comparisons
+
+Because the models are nested (e.g., M1 is constrained version of M4), model comparisons can be done using likelihood ratio tests (LRTs). 
+
+
+```{r}
+library(lmtest)
+
+lrtest(mg1.approach1.nlme, mg2.approach1.nlme)
+lrtest(mg2.approach1.nlme, mg3.approach1.nlme)
+lrtest(mg3.approach1.nlme, mg4.approach1.nlme)
+```
+
+
+##### Results
+
+The fit statistics of M1 to M4 and the LRTs among them are organized in the table below.  
+
+![](images/growth-differences/tableResult2.png)
+
+First, we compare the fit of Model M2 to that of Model M1. This comparison examines whether the groups differ in their average growth trajectory. Examining the M1 and M2 columns of the table, we find that the two additional parameters (group-specific vs. group-invariant means of intercept and slope) in Model M2 led to a marginally significant improvement in model fit. The change in the AIC and BIC confirms the conclusion that M2 does not fit significantly better than Model M1. That is, the groups only marginally significantly differ in their average growth trajectories. Second, we compare the fit of Model M3 to that of Model M2. The LRT is nonsignificant indicating that the latent variable covariance matrix (e.g., the variance-covariance matrix of the random effects) is invariant over groups. Finally, Model M4 is compared with Model M3 to determine whether the groups differ in their residual variability. In this comparison, the LRT is highly significant, indicating that the residual variance is significantly different over groups. In summary, the sequential model fitting and comparison indicate that models M2 and M3 fit similarly but both are better than model M1. And the last model (M4) significantly improves the fit by incorporating difference in residual variation over groups. Thus, we conclude that the treatment and control groups marginally differ in their average growth trajectories. The extent of between-person differences in those growth trajectories did not differ significantly. But the two groups differ significantly in the extent of fluctuation around their individual growth trajectories.   
+
+#### Visualize results
+
+We can visualize the results about group differences in the means, variances and covariances, and residual variance derived from Model M4.
+
+*Set up dataset with id, treatment status, and the EB estimates of slopes and intercepts. Print out the first 10 cases.*
+
+```{r}
+cfs <- ranef(mg4.approach1.nlme)
+names(cfs) <- c("ebintercept_T", "ebslope_T", "ebintercept_C", "ebslope_C")
+cfs$id <- unique(time$id) #Add in id numbers
+#create a upper-level data frame with treatment status
+cfs$treatment <- aggregate(treatment ~ id, data = time, mean)[, 2]
+
+#Add the fixed effects to the EBLUPs
+cfs$intercept_T <- (2.8425160 + cfs$ebintercept_T)
+cfs$slope_T <- (1.6567247 + cfs$ebslope_T)
+cfs$intercept_C <- (2.8990085 + cfs$ebintercept_C)
+cfs$slope_C <- (0.7351393 + cfs$ebslope_C)
+
+head(cfs, 10)
+```
+
+
+*Create separate dataset for treatment and control group, calculate predictions, and sort it*
+
+```{r}
+my_data <- merge(time, cfs, all = TRUE, by = "id")
+my_data$treatment <- my_data$treatment.x
+
+control_data <- my_data[my_data$treatment == 0, ]
+treatment_data <- my_data[my_data$treatment == 1, ]
+
+control_data$pred1_C <- (control_data$intercept_C +
+                           control_data$slope_C * control_data$time01)
+treatment_data$pred1_T <- (treatment_data$intercept_T +
+                             treatment_data$slope_T * treatment_data$time01)
+
+#Sort the dataset by slope, id, and time
+ord_control_data <- control_data[order(control_data$slope_C,
+                                       control_data$id, control_data$time01), ]
+
+ord_treatment_data <- treatment_data[order(treatment_data$slope_T,
+                                           treatment_data$id, treatment_data$time01), ]
+```
+
+
+*Spaghetti plots for control group and treatment group and their respective representative after multilevel model*
+
+```{r}
+#| fig-width: 8
+#| fig-height: 6
+par(mfcol = c(1, 2))
+par(lwd = 2)
+
+#Control Group
+plot(control_data$time, control_data$intimacy,
+     ylab = "intimacy", xlab = "week", type = "p",
+     ylim = c(0, 8), main = "Control group")
+for (i in cfs$id[cfs$treatment == 0]){
+  lines(ord_control_data$time[ord_control_data$id == i],
+        ord_control_data$pred1_C[ord_control_data$id == i], lwd = 0.5)
+}
+
+fixed_pred_a <- (2.8990085 + 0.7351393 * control_data$time01)
+
+points(control_data$time[control_data$id == 12],
+       control_data$intimacy[control_data$id == 12], col = "blue", pch = 19)
+
+lines(ord_control_data$time[ord_control_data$id == 12],
+      ord_control_data$pred1_C[ord_control_data$id == 12], col = "blue",
+      lwd = 5)
+
+lines(control_data$time, fixed_pred_a, col = "red", lwd = 5)
+
+#Treatment Group
+plot(treatment_data$time, treatment_data$intimacy,
+     ylab = "intimacy", xlab = "week", type = "p",
+     ylim = c(0, 8), main = "Treatment group")
+for (i in cfs$id[cfs$treatment == 1]){
+  lines(ord_treatment_data$time[ord_treatment_data$id == i], 
+        ord_treatment_data$pred1_T[ord_treatment_data$id == i], lwd = 0.5)
+}
+
+fixed_pred_b <- (2.8425160 + 1.6567247 * treatment_data$time01)
+
+points(treatment_data$time[treatment_data$id == 26],
+       treatment_data$intimacy[treatment_data$id == 26], col = "blue", pch = 19)
+
+lines(ord_treatment_data$time[ord_treatment_data$id == 26],
+      ord_treatment_data$pred1_T[ord_treatment_data$id == 26], col = "blue",
+      lwd = 5)
+
+lines(treatment_data$time, fixed_pred_b, col = "red", lwd = 5)
+```
+
+
+The left-hand panel of the plot shows the control group: The single thick red line is the group average intercept and slope, the many thin black lines are the intercepts and slopes for particular individuals, and the single thick blue line is the intercept and slope for the group representative (at 50% percentile of the slopes). The black points are the observed data points of this group, and the blue points are the observed data points of the group representative. The right-hand panel shows the equivalent for the treatment group and the intercept and slope estimates for its group representative. In this more compact form, it is possible to see that typical individual in both groups are a liitle bit different from each other in their intercepts and slopes (compare the single thick red line between the left-hand and right-hand panels). The typical wife in the control group starts with higher level of intimacy but has a slower increasing rate of change over time than that in the treatment group. There is substantial variation in both intercepts and slopes (compare thin black lines to the thick red line in each panel) but the extent of variations is similar across the two panels. Finally, there is an obvious larger extent of fluctuation around individual predicted growth lines in the right panel than in the left panel, represented well by the group representative on the right and the group representative on the left (compare points to the predicted lines). 
+
+We get an interesting result that the treatment group has a larger extent of fluctuation around individual predicted growth lines than the control group. This means, it is more likely that there are some structural factors left in the residuals that have not been taken account of by the fixed effects for the treatment group than the control group. One possible such structural factor is the treatment status. Members in the treatment group are intervened by the treatment and they might respond to the intervention in very different ways. Thus, this intervention creates larger deviations from the natural development of growth trajectories for the treatment group. 
+
+## Growth Mixture Modeling for Group Differences
+
+The comparisons and plots below show the original tutorial’s saved results. Download the R scripts for [latent class growth analysis](models/lcga.R), [random intercepts](models/gmm-intercept.R), or [random intercepts and slopes](models/gmm-slope.R) to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
+
+The key distinction between the growth mixture model (latent class model is its specific cases) and the multiple groups model is whether or not the grouping variable is known a priori (Ram & Grimm, 2009). In the multiple-groups framework, the grouping variable is known ahead of time. It is in the datafile, and it can be used to identify the cases that belong to each group. In contrast, for the growth mixture model, the grouping variable is inferred from differences manifested in the growth patterns. These models attempt to recover the grouping variable by pulling apart the sample in the way that maximize between-group/class differences and minimize within-group/class differences.  
+
+### Research questions
+
+By applying these models, we aim to find:  
+(1)	Which type of model under the umbrella of the growth mixture models we will use? What is the appropriate number of classes for that type of model?   
+(2)	Once we obtain probable representations of the unobserved groups/classes by deciding and applying (1), how are those groups different?  
+(3)	Who is a member of which group?  
+
+The research objective is to study individual growth trajectories and between-person differences in growth patterns. We examine whether there is any evidence for multiple subpopulations based on the observed growth patterns. That is , we wish to examine whether there is evidence that between-person differences in growth patterns are better represented by considering there to be more than one typology. If this is the result, we want to identify the individuals who are likely to be in each group and the characteristics of each group to highlight potential mechanisms.   
+
+### Growth mixture multilevel model (mixed effects model) equations
+
+The growth mixture linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each class. Within each class, the level-1 model is similar to the linear growth model in the previous chapter, but with an additional class-specific designation given by the superscript (k). The level-1 model is specified as:
+
+Level 1:
+
+$$
+Y_{ij}^{(k)}=\beta_{0j}^{(k)}+\beta_{1j}^{(k)}T_{ij}^{(k)}+\epsilon_{ij}^{(k)}
+$$
+
+
+The class-specific level-2 equations are written as:
+
+Level 2:
+
+$$
+\beta_{0j}^{(k)}=\gamma_{00}^{(k)}+\mu_{0j}^{(k)}
+$$
+
+
+$$
+\beta_{1j}^{(k)}=\gamma_{10}^{(k)}+\mu_{1j}^{(k)}
+$$
+
+
+### Growth mixture mixed effects model interpretation: fixed effects
+
+$\gamma_{00}^{(k)}$ are class-specific means of the intimacy level at time 0.  
+$\gamma_{10}^{(k)}$ are class-specific means of change in intimacy per week.  
+
+### Growth mixture mixed effects model interpretation: between-person random effects
+
+Coefficients $\mu_{0j}^{(k)}$ and $\mu_{1j}^{(k)}$ capture the (assumed-to-be) random deviations of individuals from the respective class-specific means in terms of intercepts and slopes, respectively. The individual deviations are assumed to follow a multivariate normal distribution in each class with zero means, estimated variances and a covariance, for example,  
+
+
+$$
+Var\left(\begin{array}{cc}\mu_{0j}^{(k)}\\\mu_{1j}^{(k)}\end{array}\right)=
+\left(\begin{array}{cc}\tau_{00}^{(k)} & \tau_{01}^{(k)}\\\tau_{10}^{(k)} & \tau_{11}^{(k)}\end{array}\right)=T_{au}
+$$
+
+
+Covariance metrices of random effects are always square matrices with variances on the diagonal and symmetric covariances on the off-diagonals. 
+
+### Growth mixture mixed effects model interpretation: within-person random effects
+
+The $\epsilon_{ij}^{(k)}$ captures the extent to which a woman’s intimacy on a given week deviates above or below the value predicted by her specific regression line in each class. We could assume $\epsilon_{ij}^{(k)}$’s are normally distributed random variables with a mean of zero and variance $(\sigma^{2})^{(k)}$. Usually with intensive longitudinal data, we allow for serial (auto-)correlation as following:
+
+
+$$
+\epsilon_{ij}^{(k)}=\rho\epsilon_{i-1,j}^{(k)}+\nu_{ij}^{(k)}
+$$
+
+
+Where $\epsilon_{i-1,j}^{(k)}$ is the prior time point’s residual in each class and $\nu_{ij}^{(k)}$ is an additional well-behaved random residual in each class. We also assume here that the serial (auto)correlation among residuals is the same across classes.
+
+### Variants of this model 
+
+We have specified the growth mixture linear multilevel model in a very general way, allowing each parameter to be class specific except the autocorrelation among residuals. There are several specific models to examine class differences in certain parameters of the linear multilevel model. We experimented with the three types of specific models to examine different types of class differences and then choose the best type.  
+
+The first type of model is the latent class growth model, where the intercept and slope are class specific and fixed within each class. That is, it assumes that no within-class variance and covariance of the growth model parameters (i.e., intercepts and slopes) exist (this is called the assumption of local independence) and estimates fixed effect-model parameters in each class. In principle, individuals are probabilistically placed in classes that differ in their intercepts and slopes.  
+
+The second type of model is the growth mixture random intercept only model. The means of intercept and the slope are class specific and only the slope is fixed within each class. It allows for within-class variation of the intercepts. The within-class variation of the intercepts is class-specific.  
+
+The third type of model is the growth mixture random intercept and random slope model, where the means of both intercept and slope are class specific and not fixed within each class. Rather, it allows for within-class variation of both the intercept and slope. The within-class variations of both intercepts and slopes are also class-specific.
+
+It is helpful to look at the latent class growth model (LCGA) as an extension of a fixed-effects growth model and the growth mixture model (GMM) as an extension of a random-effects growth model. Both techniques belong to the latent class or mixture model family, where each latent class has distinct growth characteristics (i.e. growth model parameters). As it allows for within-class variation of the growth-model parameters (i.e. intercepts and slopes), GMM is more flexible than LCGA. The latter assumes that no within-class variance and covariance exist (this is called the assumption of local independence) and estimates fixed growth-model parameters in each class. As a result of these differences in flexibility, GMM models often require less latent classes than LCGA to explain the same heterogeneity in observed growth trajectories.  
+ 
+Irrespective of the exact type of used mixture model, the procedure that is followed to identify the optimal number of classes is roughly the same. Models with increasing numbers of classes are estimated and model-fit is compared between the subsequent models to select the model that best describes the data.  
+ 
+### Number of classes
+
+Due to not knowing either the number of classes or the model parameters that differ over classes, we fit each type of model while gradually increasing the number of classes. For each type of model, the number of classes can be increased until the model encounters convergence issue or model fit indicates that additional classes are unlikely to produce viable results. Once all models are fit, they are compared, based on fit criteria and the visualization of the fits, in an attempt to determine whether there are multiple classes and, if so, how many classes and how their growth trajectories are different.  
+
+### Intimacy treatment example
+
+We use the intimacy treatment data for demonstration, the same data used in Part I of this chapter. We will not visualize the data before analysis since we already did this in the previous chapter. We use R’s “lcmm” package to implement the three types of models above. Namely, we implement the following model variants: (1) LCGA (fixed intercept and slope in each class), (2) Growth Mixture Modeling with class-specific random intercepts (GMM-1), and (3) Growth Mixture Modeling with class-specific random intercepts and random slopes (GMM-2). The estimated models will be limited to linear growth functions.    
+
+Because there is always a risk of a mixture-model solution at a local rather than a global maximum in mixture modeling, all models are run multiple times (100 times) with varying random start values. Across these runs, the solution with the highest log likelihood is identified. In the provided examples, 100 random starts are used for illustration, but in practice you may want to use more random starts, depending – among other things - on the complexity of the fitted models.   
+
+In each analysis, the first step of the process is to define the growth model. Second, models with increasing numbers of classes (1-4 classes) are fit to the data. Third, the optimal model is identified by comparing the Bayesian Information Criterion across the fitted models, with the lowest values indicating the best model given the data. Finally, the number of subjects allocated to each class based on their highest posterior class probabilities are inspected and the estimated growth-trajectory parameters are inspected. The optimal model configuration (LCGA, GMM-1, GMM-2 or other variant and its associated optimal number of classes) will eventually depend on the data and needs to be established as part of the data-driven analysis process.  
+
+*Load the packages we will need*
+
+```{r}
+#| results: 'hide'
+library(lcmm)
+```
+
+
+*Load the time course data*
+
+```{r}
+#set file path for data file
+filepath <- "data/time.csv"
+#read in the .csv file
+time <- read.csv(filepath, header = TRUE)
+
+head(time, 20)
+```
+
+
+#### Run Latent Class Growth Analysis (LCGA) with AR(1) errors
+
+*set the seed for random number generator, so results can be reproduced:*
+
+```{r}
+set.seed(2002)
+```
+
+
+The *‘hlme()’* function from the *lcmm* package can be used to run a LCGA in R, using the following code:
+
+*run models with 1-4 classes, each with 100 random starts, using the 1-class model to set initial start values:*
+
+```{r}
+#| label: fit-lcga1
+#| reference: cell-20-1
+```
+
+```{r}
+#| label: fit-lcga2
+#| reference: cell-20-2
+```
+
+```{r}
+#| label: fit-lcga3
+#| reference: cell-20-3
+```
+
+```{r}
+#| label: fit-lcga4
+#| reference: cell-20-4
+```
+
+
+We start by opening the package and setting the seed that will be used by the random number generator. This allows us to reproduce the results of the procedures with multiple random starts if we rerun the analyses. The *hlme()* function starts with a formula statement (‘intimacy ~ 1 + time01’) to define the growth model. The subject="id" statement identifies the unit (subject) within which the repeated measures are nested. The cor argument specifies the AR(1) error structure in residuals. The function *hlme()* allows for specification of random effects (slope and intercept). In the code above, these are omitted, leading to estimation of LCGA models with a fixed intercept and slope per class. Here, *hlme()* is used as a sub-function in the *gridsearch()* function. The latter is used to run *hlme()* 100 times (rep=100), each time using different start values to avoid ending up on a local optimum. Here and below, 100 random starts are used for illustration. It is important to choose a sufficiently large number here and you can (and should) increase this number, especially when fitting more complex models with more classes. The maxiter argument is used to set the maximum number of iterations in the optimization algorithm in each random start. Here it is set at 100, but it can also be increased if needed. In this case, the start values are based of the 1-class model (minit=lcga1). All of the user-specified settings for the LCGA and GMM models can of course be further adjusted to fit one’s aims (see the package documentation for guidance).  
+
+To inspect a specific model more closely, we can look at its model summary. Here, we can for example type ‘summary(lcga2)’ in the console, which provides the more extensive information: In addition to the estimation details and goodness-of-fit information, the output also shows the class-specific intercepts and slopes (i.e. ‘time01 class1’ and ‘time01 class2’) as well as the serial correlation and residual standard error.  
+
+Running the code over data yields individual model objects (lcga1-lcga4). The *summarytable()* function can be used to tabulate all models for comparison on number of estimated parameters (npm), indices of fit (the best log likelihood value across random starts and BIC) and class sizes:  
+
+*make table with results for the models*
+
+```{r}
+#| reference: cell-21-1
+summarytable(lcga1, lcga2, lcga3, lcga4)
+```
+
+
+We could be tempted to conclude that a 2-class LCGA model best describes our data, as this model has the lowest BIC value, and a more complex model does not fit the data even better. However, such a model might not be an accurate nor a parsimonious representation of the actual data. Here, it is wise not to stop, but to move on to more flexible GMM.
+
+#### Run Growth Mixture Model with only a random intercept (GMM-1) with AR(1) errors
+
+To estimate GMMs with only a random intercept using *lcmm*, the LCGA code can be adjusted as follows:
+
+*run models with 1-4 classes, each with 100 random starts, using the 1-class model to set initial start values:*
+
+```{r}
+#| label: fit-gmm1-1
+#| reference: cell-22-1
+```
+
+```{r}
+#| label: fit-gmm1-2
+#| reference: cell-22-2
+```
+
+```{r}
+#| label: fit-gmm1-3
+#| reference: cell-22-3
+```
+
+```{r}
+#| label: fit-gmm1-4
+#| reference: cell-22-4
+```
+
+
+The main difference with the LCGA code lies in the addition of the ‘random=~1’ part to the model definition. This indicates that we want to include a random intercept per class: i.e. a fixed mean intercept with normally distributed intercept variance around it. The ‘nwg=TRUE’ statement indicates that we want to allow the variances of the random intercepts to vary across classes. Again, the 1-class model is used for initial start values, each model is estimated 100 times using the *gridsearch()* function and maxiter is set at 100. The rep and maxiter settings can be changed according to the user’s needs. The summary of GMM-1 results is implemented like this:  
+
+*make table with results for the models:*
+
+```{r}
+#| reference: cell-23-1
+summarytable(gmm1_1, gmm1_2, gmm1_3, gmm1_4)
+```
+
+
+Here, we can see that compared to the LCGA models, additional free parameters are estimated per model (one additional parameter per class). These are the class-specific random intercept variances/proportionality coefficients. We can also see that the BIC values are a little bit higher than for the LCGAs, indicating that the GMMs don't describe the data considerably better. We also see that the 2-class model is still the best GMM-1 model.  
+ 
+A specific model can be inspected more closely, for instance, by typing *summary(gmm1_2)* in the console for the 2-class GMM-1 model. The output is very similar to the LCGA output, with the only difference being the added estimation of a class-specific random intercept variance, displayed in the ‘Variance-covariance matrix of the random-effects’. In lcmm, the random effect variance is estimated for the highest numbered class (here: class 2, for example) and the other class-specific variances are calculated by multiplying the estimated variance-covariance matrix by a proportional coefficient, which is provided at the bottom of the output (i.e. ‘Proportional coefficient class1’). For example, we multiply the intercept variance for class 2 (0.25328) by the squared proportionality coefficient to obtain the intercept variance for class 1 (0.00005 * 0.00005 * 0.25328), which gives us roughly 6.332e-10.  
+
+Similar to the LCGA models, the BIC values reached a minimum value for the 2-class GMM-1 model. 5-class GMM-1 model and 6-class GMM-1 model cannot converge suggesting they are over complex for the data (results are not shown). With a GMM-2 model, even fewer classes seem to be needed to capture the heterogeneity in the subjects’ growth trajectories.  
+ 
+#### Run Growth Mixture Model with both random intercept and slope (GMM-2) with AR(1) errors
+
+To run a GMM-2 with both random intercepts and slopes, the GMM-1 code can be adjusted as follows:
+
+*run models with 1-4 classes, each with 100 random starts, using the 1-class model to set initial start values:*
+
+```{r}
+#| label: fit-gmm2-1
+#| reference: cell-24-1
+```
+
+```{r}
+#| label: fit-gmm2-2
+#| reference: cell-24-2
+```
+
+```{r}
+#| label: fit-gmm2-3
+#| reference: cell-24-3
+```
+
+```{r}
+#| label: fit-gmm2-4
+#| reference: cell-24-4
+```
+
+
+Here, the term ‘random=~1+time01’ indicates that we want to estimate a random intercept and slope (‘random=~time01’ would accomplish the same; the intercept is included by default). All other arguments are kept the same (e.g., rep, maxiter), but can of course be adjusted according to the user’s needs. After running the model with our data, the summarized results are obtained by using:  
+
+*make table with results for the models:* 
+
+```{r}
+#| reference: cell-25-1
+summarytable(gmm2_1, gmm2_2, gmm2_3, gmm2_4)
+```
+
+
+We can see that each model has two more freely estimated parameters than the GMM with random intercept because a random slope and the covariance between the random intercept and random slope are estimated as well in this model configuration. Again, it can be seen that the model fit of these models is not better than that of the less complex versions (LCGA and GMM-1). 4-class model cannot converge. In addition, we can see that the 2-class model best describes the data, as indicated by the lowest BIC value. In addition, the class-sizes remain the same compared to LCGA and GMM-1.  
+ 
+The model output for this 2-class model can be further inspected by typing *summary(gmm2_2)* in the console. In the output, Here, the ‘Variance-covariance matrix of the random-effects’ has three entries: the random intercept variance, random slope variance and random intercept-slope covariance for the highest numbered class (class 2). Again, the corresponding values for class 1 are obtained by multiplying the class-2 matrix by the provided squared proportional coefficient.  
+
+The use of a proportional coefficient to calculate all remaining class-specific (co)variance matrices leads to GMM models with less parameters (only a proportional coefficient per added class) than in an arrangement where the variance-covariance matrix has to be estimated for each class separately (which is the approach of Mplus and flexmix). This becomes clear when comparing the numbers of free parameters of the GMM-1 and GMM-2 models between lcmm and the other packages. As a result of this approach, the estimated models in lcmm have less parameters, making computations more efficient and reducing the time needed to estimate the models. However, these models do make the assumption that all elements in each class-specific random effects matrix can indeed be adequately approximated by multiplication of the estimated matrix with a proportional coefficient.  
+
+#### Compare models
+
+##### Fit statistics
+
+We now report the further details of the fit statistics for each type of model with 1 to 4 classes each. 
+
+
+```{r}
+#| reference: cell-26-1
+summarytable(lcga1, lcga2, lcga3, lcga4,
+             which = c("G", "loglik", "conv", "npm", "AIC", "BIC",
+                       "SABIC", "entropy", "ICL", "ICL1", "ICL2", "%class"))
+```
+
+```{r}
+#| reference: cell-26-2
+summarytable(gmm1_1, gmm1_2, gmm1_3, gmm1_4,
+             which = c("G", "loglik", "conv", "npm", "AIC", "BIC",
+                       "SABIC", "entropy", "ICL", "ICL1", "ICL2", "%class"))
+```
+
+```{r}
+#| reference: cell-26-3
+summarytable(gmm2_1, gmm2_2, gmm2_3, gmm2_4,
+             which = c("G", "loglik", "conv", "npm", "AIC", "BIC",
+                       "SABIC", "entropy", "ICL", "ICL1", "ICL2", "%class"))
+```
+
+
+With these fit statistics, we first decide which type of model and the number of classes for that type of model we will use. 
+
+Comparing the tables above, generally saying, the model fit of the growth mixture random intercept and random slope models is better than that of the less complex versions (latent class growth models and the growth mixture random intercept only models), since the former has higher log likelihood, lower AIC values, lower SABIC values, and higher entropy. However, they may overfit this dataset because if we look further at the growth mixture random intercept and random slope model with different number of classes, 1 class model seems to be the best as it has the lowest BIC, ICL1, and ICL2 values. We finally choose the growth mixture random intercept and slope model with 2 classes, since both LCGA and GMM-1 models suggest a 2-class model.  
+
+##### Visualize fit statistics
+
+We plot the growth trajectories for 2 and 3 latent classes derived from the growth mixture random intercept and slope model, respectively, in the raw and smoothed formats.  
+
+*Load the packages we will need*
+
+```{r}
+#| reference: cell-27-1
+library(ggplot2)
+```
+
+```{r}
+#| reference: cell-27-2
+library(gridExtra)
+```
+
+
+*2 latent classes*
+
+```{r}
+#| fig-width: 8
+#| reference: cell-28-1
+postprob(gmm2_2)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-28-2
+gmm2_2$pprob
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-28-3
+# look at the post probs closer
+round(summary(as.numeric(gmm2_2$pprob[gmm2_2$pprob[,"class"] == 1, "prob1"])), 2)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-28-4
+round(summary(as.numeric(gmm2_2$pprob[gmm2_2$pprob[,"class"] == 2, "prob2"])), 2)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-28-5
+# pull out who is in which class
+person2 <- as.data.frame(gmm2_2$pprob[, 1:2])
+time$group2 <- factor(person2$class[unlist(lapply(time$id, function(x) which(person2$id == x)))])
+
+# plot check
+p1 <- ggplot(time, aes(time, intimacy, group = id, colour = group2)) +
+  geom_line() +
+  geom_smooth(aes(group = group2), method = "loess", linewidth = 2, se = F)  +
+  scale_y_continuous(limits = c(2, 10)) +
+  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Raw") +
+  theme(legend.position = "bottom")
+
+p2 <- ggplot(time, aes(time, intimacy, group = id, colour = group2)) +
+  geom_smooth(aes(group = id, colour = group2), linewidth = 0.5, se = F) +
+  geom_smooth(aes(group = group2), method = "loess", linewidth = 2, se = T)  +
+  scale_y_continuous(limits = c(2, 10)) +
+  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Smoothed")+
+  theme(legend.position = "bottom")
+
+grid.arrange(p1, p2, ncol = 2, top = "2 Latent Classes")
+```
+
+
+*3 latent classes*
+
+```{r}
+#| fig-width: 8
+#| reference: cell-29-1
+postprob(gmm2_3)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-29-2
+gmm2_3$pprob
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-29-3
+# look at the post probs closer
+round(summary(as.numeric(gmm2_3$pprob[gmm2_3$pprob[,"class"] == 1, "prob1"])), 2)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-29-4
+round(summary(as.numeric(gmm2_3$pprob[gmm2_3$pprob[,"class"] == 2, "prob2"])), 2)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-29-5
+round(summary(as.numeric(gmm2_3$pprob[gmm2_3$pprob[,"class"] == 3, "prob3"])), 2)
+```
+
+```{r}
+#| fig-width: 8
+#| reference: cell-29-6
+# pull out who is in which class
+person3 <- as.data.frame(gmm2_3$pprob[, 1:2])
+time$group3 <- factor(person3$class[unlist(lapply(time$id, function(x) which(person3$id == x)))])
+
+# plot check
+p1 <- ggplot(time, aes(time, intimacy, group = id, colour = group3)) +
+  geom_line() +
+  geom_smooth(aes(group = group3), method = "loess", linewidth = 2, se = F)  +
+  scale_y_continuous(limits = c(2, 10)) +
+  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Raw") +
+  theme(legend.position = "bottom")
+
+p2 <- ggplot(time, aes(time, intimacy, group = id, colour = group3)) +
+  geom_smooth(aes(group = id, colour = group3), linewidth = 0.5, se = F) +
+  geom_smooth(aes(group = group3), method = "loess", linewidth = 2, se = T)  +
+  scale_y_continuous(limits = c(2, 10)) +
+  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Smoothed")+
+  theme(legend.position = "bottom")
+
+grid.arrange(p1, p2, ncol = 2, top = "3 Latent Classes")
+```
+
+
+We can see from the plot of 2 latent classes that the growth curve of each class is visually easy to distinguish from each other. This confirms that a 2-class growth mixture random intercept and slope model is a viable choice. From the 3-class plot, we can see that the average growth trajectories of class 1 and class 3 are similar to each other in most part.   
+
+#### Parameter estimates of this model
+
+Given this model choice, the table below reports the parameter estimates of this model. 
+
+![](images/growth-differences/tableResult3.png)
+
+An important first check is whether there are any out-of-bound parameter estimates (e.g., negative variances). Given the complexity of GMMs and the exploratory nature of the search procedure, out-of-bound parameter estimates are common. In our results, model parameters are all in-bound. Estimates of the fixed effects for each class describe a growth pattern with a mean intercept of and means of slopes. We can see that each class has a distinguishable average growth trajectory in intimacy against time. The random parameters are specified varying across classes and thus describe class-specific characteristics. The variance parameters describe the magnitude of between-person differences in the growth pattern for members of the same class. We can see that there is a larger variance in slopes than that in intercepts in each class. The residual standard error is substantial, indicating the magnitude of individual fluctuations around the predicted linear growth.  
+
+#### Visualize results of this model
+##### Visualize residuals
+
+We first show the residual diagnostics of the model. The linear regression assumptions—homogeneity and normality in model residuals—are not severely violated. 
+
+*Plot the residuals*
+
+```{r}
+#| reference: cell-30-1
+plot(gmm2_2, cex.main = 0.8)
+```
+
+
+##### Visualize fit statistics
+
+The 2-latent class plot in the section above shows the growth trajectories of each of the 2 classes. As time goes, each class shows a growth trajectory in the outcome (intimacy) that distinguishes from another. Class 1 has a sharp increase in intimacy as weeks pass, while Class 2 stay the same level in intimacy over time. Class 1 and Class 2 have very similar starting level in intimacy before the treatment.  
+
+#### Assign class membership
+
+Finally, who is a member of which class? The table below reports the class assignments of the wives. We can see there is a large degree of overlapping between the class assignment and the treatment status.  
+
+![](images/growth-differences/tableResult4.png)
+
+#### Discussion
+
+When we examine the average growth trajectory of the whole sample, we might get either insignificant or anti-intuitive effects. This analysis explains why this could happen with adequate evidence. The reason is that there are latent classes among the individuals that have distinguishable growth patterns from each other. Class 1 has a large and positive rate of change, while class 2 has an insignificant rate of change. When we aggregate these different growth factors together, they cancel out each other. This suggests that when we ignore these latent classes and simply examine an overall growth trajectory, we cannot see the refined picture.  
+
+In summary, this chapter applies the multiple-groups and growth mixture linear mixed effects/multilevel models for examining between-person differences in their growth trajectories. We found that the control and treatment groups differ in their average growth trajectories. The extent of between-person differences in their respective growth trajectores doesn't differ between the two groups. But the two groups differ significantly in the extent of fluctuation around their individual growth lines. We also found that there existed multiple latent classes among this population of wives. Each class has a distinguishable average growth trajectory in intimacy o  ver time. The magnitude of between-person differences in the growth trajectories for members of the same class also varies across classes. 
+
+## References
+
+Grimm, Kevin J., Nilam Ram, and Ryne Estabrook. 2016. 
+*Growth Modeling: Structural Equation and Multilevel Modeling Approaches*. 
+New York: Guilford Press.

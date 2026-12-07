@@ -1,0 +1,13 @@
+---
+title: "Intensive Longitudinal Data Analysis"
+---
+
+When the same people are measured repeatedly, two questions arise. How does an outcome change within a person? How much does that pattern differ across people? This tutorial uses multilevel models to answer both questions, with worked examples in R and two companion Stata appendices.
+
+1. [Modeling the time course of continuous outcomes](growth.qmd) follows weekly intimacy scores and children's height measurements through linear, quadratic, and piecewise growth models. [Stata appendix](stata-growth.qmd).
+2. [Examining between-person differences in growth](growth-differences.qmd) compares trajectories in known groups and uses growth mixture models to explore groups inferred from the data.
+3. [Modeling the within-person causal process of continuous outcomes](within-person-process.qmd) uses daily diaries to study the association between conflict and intimacy within a person, then extends the model to three levels. [Stata appendix](stata-process.qmd).
+
+## Example data
+
+Download the [weekly intimacy scores](data/time.csv), [height measurements](data/bgs_height.csv), or [daily diary data](data/process.csv) to follow the examples. Code paths assume the CSV files are in a folder named `data` in your working directory.

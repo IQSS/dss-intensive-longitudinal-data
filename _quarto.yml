@@ -1,0 +1,55 @@
+project:
+  type: dss-theme
+  output-dir: _site
+  render:
+    - index.qmd
+    - growth.qmd
+    - growth-differences.qmd
+    - within-person-process.qmd
+    - stata-growth.qmd
+    - stata-process.qmd
+  resources:
+    - /data/*.csv
+    - /models/*.R
+    - "!source-original/**"
+    - "!reference-results/**"
+    - "!renv/**"
+    - "!stata-*-output/**"
+
+website:
+  title: "Intensive Longitudinal Data Analysis"
+  page-navigation: true
+  repo-actions: []
+  sidebar:
+    style: floating
+    search: true
+    contents:
+      - text: Overview
+        href: index.qmd
+      - section: Chapters
+        contents:
+          - text: "1. Modeling growth"
+            href: growth.qmd
+          - text: "2. Differences in growth"
+            href: growth-differences.qmd
+          - text: "3. Within-person processes"
+            href: within-person-process.qmd
+      - section: Stata appendices
+        contents:
+          - text: "A. Linear growth"
+            href: stata-growth.qmd
+          - text: "B. Within-person processes"
+            href: stata-process.qmd
+
+format:
+  dss-theme-html:
+    toc-depth: 3
+    code-overflow: scroll
+    html-math-method: mathml
+    css: equations.css
+
+execute:
+  freeze: auto
+  warning: false
+  message: false
+  error: false

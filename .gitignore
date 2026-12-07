@@ -12,3 +12,10 @@ TASKS.md
 /_site
 /_book
 /site_libs/
+
+**/*.quarto_ipynb
+/_targets/
+/*_files/
+/stata-growth-output/
+/stata-process-output/
+/*.html
