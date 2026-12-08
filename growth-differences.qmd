@@ -83,7 +83,7 @@ Coefficients $\mu_{0j}^{(g)}$ and $\mu_{1j}^{(g)}$ capture the (assumed-to-be) r
 
 $$
 Var\left(\begin{array}{c}\mu_{0j}^{(g)}\\\mu_{1j}^{(g)}\end{array}\right)=
-\left(\begin{array}{cc}\tau_{00}^{(g)} & \tau_{01}^{(g)}\\\tau_{10}^{(g)} & \tau_{11}^{(g)}\end{array}\right)=\mathbf{T}
+\left(\begin{array}{cc}\tau_{00}^{(g)} & \tau_{01}^{(g)}\\\tau_{10}^{(g)} & \tau_{11}^{(g)}\end{array}\right)=\mathbf{T}_{g}
 $$
 
 The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
@@ -147,7 +147,7 @@ slice_head(time, n = 20)
 
 Multiplying each arm’s equation by its 0/1 indicator selects the relevant intercept and slope for each person. The fixed coefficients describe the arm and the random coefficients describe a participant’s deviation from it.
 
-The `groups` argument identifies the participant and `start` supplies initial fixed effects. The four models use maximum likelihood on the same rows. The final model also estimates a residual-scale ratio with `varIdent()`.
+The `groups` argument identifies the participant and `start` supplies initial fixed effects. M2 adds fixed effects to M1, so we use maximum likelihood (ML) on the same observations for all four models. Restricted maximum likelihood (REML) values depend on the fixed-effects formula, which changes in this comparison. The final model also estimates a residual-scale ratio with `varIdent()`.
 
 #### M1 · shared parameters {#model-m1-invariance-model}
 
@@ -193,7 +193,7 @@ summary(mg2.approach1.nlme)
 
 #### M3 · different random-effect covariances {#model-m3-means-and-covariances-model}
 
-In this model, each group has its own mean intercept and slope. The *random* argument specifies a *Blocked* structure for latent variable covariance matrix. The *Blocked* structure estimates correlations (or covariances) among random effects within each group and will fix the across-group correlations to zero.
+In this model, each group has its own mean intercept and slope. Each participant belongs to one arm, so the data can tell us how starting level and change covary within that arm. We never observe the same person in both arms. The two blocks in the random-effects formula therefore estimate a separate covariance matrix for each arm and fix cross-arm entries to zero.
 
 ```{r}
 mg3.approach1.nlme <- nlme(
@@ -294,11 +294,11 @@ map_dfr(fits, function(model) {
   sub_missing(missing_text = "—")
 ```
 
-Allowing separate mean trajectories gives *p* = .089. Allowing separate participant covariance matrices gives *p* = .528. These data leave uncertainty about both differences. Separate residual scales improve fit over M3 (*p* = .019). The treatment contrast in [Chapter 1 (Weekly growth)](growth.qmd#change-by-treatment) gives the size and uncertainty of the estimated difference in change.
+M2 versus M1 tests two differences jointly: do the arms differ in starting intimacy or in change over the 15 weeks? The joint test gives *p* = .089. Allowing separate participant covariance matrices gives *p* = .528. These data leave uncertainty about both differences. Separate residual scales improve fit over M3 (*p* = .019). The treatment contrast in [Chapter 1 (Weekly growth)](growth.qmd#change-by-treatment) addresses change alone. Its 95% interval for the therapy-minus-waiting-list difference is −0.04 to 1.88 intimacy points.
 
 **Try it.** Which comparison tests whether participants have more week-to-week fluctuation in one arm?
 
-<details><summary>Check your answer</summary>
+<details class="check-answer"><summary>Check your answer</summary>
 
 Compare M4 with M3. Only the residual scale varies additionally by arm in M4.
 
@@ -372,17 +372,21 @@ growth_lines
 draw_figure(function(pal) {
   examples <- filter(growth_lines, id %in% c(12, 26))
   ggplot(growth_lines, aes(time, intimacy, group = id)) +
-    geom_point(colour = pal$participant, alpha = 0.5, size = 0.8) +
-    geom_line(aes(y = individual), colour = pal$participant, linewidth = 0.4) +
+    geom_point(color = pal$participant, alpha = 0.5, size = 0.8) +
+    geom_line(
+      aes(y = individual),
+      color = pal$participant,
+      linewidth = 0.4
+    ) +
     geom_line(
       data = distinct(growth_lines, arm, time, population),
       aes(y = population, group = arm),
-      colour = pal$fitted, linewidth = 1.2
+      color = pal$fitted, linewidth = 1.2
     ) +
-    geom_point(data = examples, colour = pal$highlight, size = 1.4) +
+    geom_point(data = examples, color = pal$highlight, size = 1.4) +
     geom_line(
       data = examples, aes(y = individual),
-      colour = pal$highlight, linewidth = 0.9
+      color = pal$highlight, linewidth = 0.9
     ) +
     facet_wrap(vars(arm)) +
     labs(x = "Week", y = "Intimacy") +
@@ -392,9 +396,9 @@ draw_figure(function(pal) {
 
 The left panel shows the control group and the right panel shows the treatment group. The thick terracotta line (coral in dark mode) shows each group’s average trajectory. Thin gray lines show individual trajectories, and gray points are the observed scores. The blue line and points highlight the two selected participants, one in each group (IDs 12 and 26).
 
-The control group starts with higher estimated intimacy and improves more slowly. Individual slopes vary in both groups. In the treatment panel, observed scores also scatter more widely around the individual fitted lines.
+The fitted starting levels are similar, just 0.06 points apart. The waiting-list group’s estimated increase is smaller over the 15 weeks. Individual slopes vary in both groups. In the treatment panel, observed scores also scatter more widely around the individual fitted lines.
 
-We get an interesting result that the treatment group has a larger extent of fluctuation around individual predicted growth lines than the control group. This means, it is more likely that there are some structural factors left in the residuals that have not been taken account of by the fixed effects for the treatment group than the control group. One possible such structural factor is the treatment status. Members in the treatment group are intervened by the treatment and they might respond to the intervention in very different ways. Thus, this intervention creates larger deviations from the natural development of growth trajectories for the treatment group.
+Weekly intimacy scores fluctuated more around participants’ fitted trajectories in the therapy arm. The estimated residual SD was 1.38 points in therapy and 1.22 on the waiting list. Whether participants’ intercepts and slopes varied differently across arms was a separate comparison (M3 versus M2, *p* = .528).
 
 ## Optional alternative parameterizations {#the-second-approach-of-model-fitting}
 

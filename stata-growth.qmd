@@ -24,29 +24,35 @@ save "stata-growth-output/time.dta", replace
 
 ```stata
 twoway connect intimacy time if treatment == 0, ///
-    by(id, note("") title(Control Group)) ///
+    by(id, note("") ///
+       title(Control Group, size(*0.56)) iscale(*1.15)) ///
+    subtitle(, size(*0.95)) ///
+    xlabel(0 8 15, labsize(*1.0)) ///
     scheme(s1mono) ///
-    xtitle(Week index) ytitle(Intimacy) msize(small) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Week index, size(*0.65)) ytitle(Intimacy, size(*0.65)) msize(small) ///
+    ylabel(, angle(0) nogrid labsize(*1.0)) xsize(5) ysize(5)
 graph save "stata-growth-output/control.gph", replace
 graph export "stata-growth-output/control.svg", replace
 ```
 
-![Individual weekly intimacy scores in the control arm.](images/growth/control.svg){.stata-figure fig-alt="Individual weekly intimacy scores in the control arm."}
+![Each panel follows one person on the waiting list for 16 weeks. Compare participants 11 and 24. Their intimacy scores move in different directions over the study.](images/growth/control.svg){.stata-figure fig-alt="Individual weekly intimacy scores in the control arm."}
 
 ### Treatment arm
 
 ```stata
 twoway connect intimacy time if treatment == 1, ///
-    by(id, note("") title(Treatment Group)) ///
+    by(id, note("") ///
+       title(Treatment Group, size(*0.56)) iscale(*1.15)) ///
+    subtitle(, size(*0.95)) ///
+    xlabel(0 8 15, labsize(*1.0)) ///
     scheme(s1mono) ///
-    xtitle(Week index) ytitle(Intimacy) msize(small) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Week index, size(*0.65)) ytitle(Intimacy, size(*0.65)) msize(small) ///
+    ylabel(, angle(0) nogrid labsize(*1.0)) xsize(5) ysize(5)
 graph save "stata-growth-output/treat.gph", replace
 graph export "stata-growth-output/treat.svg", replace
 ```
 
-![Individual weekly intimacy scores in the treatment arm.](images/growth/treat.svg){.stata-figure fig-alt="Individual weekly intimacy scores in the treatment arm."}
+![Over the 16 weeks, intimacy scores generally rise for participant 49 and fall for participant 47, although both are in the therapy arm.](images/growth/treat.svg){.stata-figure fig-alt="Individual weekly intimacy scores in the treatment arm."}
 
 ### View both arms
 
@@ -54,24 +60,28 @@ graph export "stata-growth-output/treat.svg", replace
 graph combine ///
     "stata-growth-output/control.gph" ///
     "stata-growth-output/treat.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(1) row(2) xsize(5) ysize(10)
 graph save "stata-growth-output/combined.gph", replace
 graph export "stata-growth-output/combined.svg", replace
 ```
 
-![Weekly participant trajectories grouped by treatment arm.](images/growth/combined.svg){.stata-figure fig-alt="Weekly participant trajectories grouped by treatment arm."}
+![The waiting-list panels are above the therapy panels. Both arms include people whose scores rise and people whose scores fall.](images/growth/combined.svg){.stata-figure fig-alt="Weekly participant trajectories grouped by treatment arm."}
 
 ## Fit the mixed model
 
-The coefficient for `time01` is change across all 15 weekly intervals. Stata reports large-sample z tests for fixed effects; the R example reports t tests with estimated degrees of freedom.
+The coefficient for `time01` is the waiting-list group’s estimated change from the first week to the last. For the therapy group, add the time-by-treatment interaction. The two `lincom` commands give each arm’s estimated change and confidence interval.
 
 ```stata
 mixed intimacy c.time01##c.treatment ///
     || id: time01, res(ar1, t(time)) cov(un) reml
+lincom time01
+lincom time01 + c.time01#c.treatment
 predict double m1, fitted
 predict double group_line, xb
 save "stata-growth-output/time.dta", replace
 ```
+
+The waiting-list estimate should be about 0.74 intimacy points across the 15 weekly intervals. For therapy, the corresponding increase is about 1.66 points. Stata’s `mixed` output uses large-sample z tests for fixed effects. The `lme` coefficient table in [Chapter 1 (Weekly growth)](growth.qmd#run-linear-growth-model-with-ar1-errors) uses t tests with estimated degrees of freedom.
 
 ## Compare observations with fitted trajectories
 
@@ -83,15 +93,18 @@ keep if treatment == 0
 twoway connect intimacy time, ///
     msize(vsmall) mcolor(black) lcolor(black) ///
     || line m1 time, lcolor(black) ///
-    by(id, note("") title(Control Group) legend(off)) ///
+    by(id, note("") ///
+       title(Control Group, size(*0.56)) legend(off) iscale(*1.15)) ///
+    subtitle(, size(*0.95)) ///
+    xlabel(0 8 15, labsize(*1.0)) ///
     scheme(s1mono) ///
-    xtitle(Week index) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Week index, size(*0.65)) ytitle(Intimacy, size(*0.65)) ///
+    ylabel(, angle(0) nogrid labsize(*1.0)) xsize(5) ysize(5)
 graph save "stata-growth-output/fitcontrol.gph", replace
 graph export "stata-growth-output/fitcontrol.svg", replace
 ```
 
-![Observed control scores with fitted participant trajectories.](images/growth/fitcontrol.svg){.stata-figure fig-alt="Observed control scores with fitted participant trajectories."}
+![Participant 24’s fitted line drops about one intimacy point over the study. The points show how much individual weeks depart from that trend.](images/growth/fitcontrol.svg){.stata-figure fig-alt="Observed control scores with fitted participant trajectories."}
 
 ### Treatment arm
 
@@ -101,15 +114,18 @@ keep if treatment == 1
 twoway connect intimacy time, ///
     msize(vsmall) mcolor(black) lcolor(black) ///
     || line m1 time, lcolor(black) ///
-    by(id, note("") title(Treatment Group) legend(off)) ///
+    by(id, note("") ///
+       title(Treatment Group, size(*0.56)) legend(off) iscale(*1.15)) ///
+    subtitle(, size(*0.95)) ///
+    xlabel(0 8 15, labsize(*1.0)) ///
     scheme(s1mono) ///
-    xtitle(Week index) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Week index, size(*0.65)) ytitle(Intimacy, size(*0.65)) ///
+    ylabel(, angle(0) nogrid labsize(*1.0)) xsize(5) ysize(5)
 graph save "stata-growth-output/fittreat.gph", replace
 graph export "stata-growth-output/fittreat.svg", replace
 ```
 
-![Observed treatment scores with fitted participant trajectories.](images/growth/fittreat.svg){.stata-figure fig-alt="Observed treatment scores with fitted participant trajectories."}
+![Follow the straight line in each panel to see the participant’s estimated change during therapy. The vertical distance from a weekly score to the line is that week’s residual.](images/growth/fittreat.svg){.stata-figure fig-alt="Observed treatment scores with fitted participant trajectories."}
 
 ### View both arms
 
@@ -117,12 +133,12 @@ graph export "stata-growth-output/fittreat.svg", replace
 graph combine ///
     "stata-growth-output/fitcontrol.gph" ///
     "stata-growth-output/fittreat.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(1) row(2) xsize(5) ysize(10)
 graph save "stata-growth-output/fitcombined.gph", replace
 graph export "stata-growth-output/fitcombined.svg", replace
 ```
 
-![Participant observations and fitted weekly trajectories in both arms.](images/growth/fitcombined.svg){.stata-figure fig-alt="Participant observations and fitted weekly trajectories in both arms."}
+![Compare the spread of the weekly scores around the fitted lines in the two arms. How much can a person’s score vary even when their fitted line is nearly flat?](images/growth/fitcombined.svg){.stata-figure fig-alt="Participant observations and fitted weekly trajectories in both arms."}
 
 ## Compare participant and group lines
 
@@ -131,12 +147,14 @@ The thick line uses the model’s fixed effects. The thin lines also include eac
 ```stata
 use "stata-growth-output/time.dta", clear
 twoway line m1 time, connect(ascending) ///
+    subtitle(, size(*0.72)) ///
+    xlabel(0 8 15, labsize(*0.76)) ylabel(, labsize(*0.76)) ///
     scheme(s1mono) ///
-    by(treatment, note("") legend(off)) ///
+    by(treatment, note("") legend(off) iscale(*1.15)) ///
     || line group_line time, sort lcolor(black) lwidth(vthick) ///
-    xtitle(Week index) ytitle(Intimacy)
+    xtitle(Week index, size(*0.90)) ytitle(Intimacy, size(*0.90))
 graph save "stata-growth-output/spagh.gph", replace
 graph export "stata-growth-output/spagh.svg", replace
 ```
 
-![Thin participant lines and a thick population trajectory for each arm.](images/growth/spagh.svg){.stata-figure fig-alt="Thin participant lines and a thick population trajectory for each arm."}
+![The thick line rises by about 0.74 intimacy points on the waiting list and 1.66 in therapy. The thin lines show how much participants’ fitted changes vary within each arm.](images/growth/spagh.svg){.stata-figure fig-alt="Thin participant lines and a thick population trajectory for each arm."}

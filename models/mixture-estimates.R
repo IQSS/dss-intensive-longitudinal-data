@@ -14,12 +14,12 @@ mixture_estimates <- function(fit) {
       Class = k,
       Parameter = c("Starting intimacy", "15-week change",
                     "Intercept variance", "Slope variance",
-                    "Intercept–slope covariance", "AR process parameter",
-                    "AR process scale", "Measurement error SD"),
+                    "Intercept–slope covariance",
+                    if ("cor1" %in% names(b)) "Measurement-error SD" else "Residual SD"),
       Estimate = c(longitudinal[terms],
                    b[c("varcov 1", "varcov 3", "varcov 2")] * multiplier,
-                   b[c("cor1", "cor2", "stderr")]),
-      SE = c(se[terms], rep(NA_real_, 6))
+                   abs(b[["stderr"]])),
+      SE = c(se[terms], rep(NA_real_, 4))
     )
   })
 }

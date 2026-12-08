@@ -4,6 +4,10 @@ title: "What changes when people are nested in groups?"
 
 ## Two ways to construct a third level {#extension-three-level-models}
 
+Can two people in the same group tell us about a difference between categories? Start with the same 1,848 diary entries as in [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd). Each of 66 people contributed 28 nights. For this exercise, we assign the people to 20 groups, giving us three levels: nights within people within groups.
+
+We use two sets of assignments. In the first, people keep their observed relationship-quality category. Group 2, for example, includes two people in each category. In the second, everyone in a group receives the same constructed condition: 13 groups receive condition 1 and seven receive condition 0. That assigned condition can differ from a person’s measured relationship quality. The diary outcomes stay the same in both examples.
+
 [Three-level designs in Stata Appendix B](stata-process.qmd#extension-three-level-models).
 
 Start with the [nightly diary data](data/nightly-diaries.csv){download="nightly-diaries.csv"}. For the first design, download the [mixed-group assignments](data/cfs_1.csv){download="cfs_1.csv"}. For the second, download the [participant assignments](data/cfs_2.csv){download="cfs_2.csv"} and [group conditions](data/dt.csv){download="dt.csv"}. Save the files in `data/` and run the examples in order.
@@ -51,6 +55,8 @@ process3level_1
 
 ### Model group and participant variation {#run-causal-process-model-with-ar1-errors-1}
 
+As in [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd), we use `broom.mixed::tidy()` for the fixed effects. With participants nested in groups, its `lme` method omits the random-effect parameters. We use `nlme::VarCorr()` for their standard deviations and `nlme::corMatrix()` for their correlations, including those within each block. We extract the correlation between consecutive nights’ residuals separately.
+
 ```{r}
 model3level_1_diag <- lme(
   fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
@@ -59,10 +65,34 @@ model3level_1_diag <- lme(
   method = "REML",
   correlation = corAR1()
 )
-summary(model3level_1_diag)
 ```
 
 The group intercept and its coefficients for conflict, relationship quality, and their interaction can vary. This first model sets their covariances to zero.
+
+The fixed effects describe average differences in intimacy. We show them for the diagonal model. The next two fits use the same fixed-effects formula and change which group effects can vary together.
+
+```{r}
+fixed_effects_table <- function(fit, caption) {
+  broom.mixed::tidy(fit, effects = "fixed") |>
+    select(Term = term, Estimate = estimate, SE = std.error,
+           df, p = p.value) |>
+    gt::gt(caption = caption) |>
+    gt::fmt_number(columns = c(Estimate, SE), decimals = 3) |>
+    gt::fmt(columns = p, fns = scales::label_pvalue(accuracy = 0.001))
+}
+
+fixed_effects_table(model3level_1_diag, "Fixed effects for mixed groups")
+```
+
+The AR(1) parameter, Φ, answers a different question. If someone reports higher intimacy than their fitted trajectory predicts tonight, does that deviation tend to carry over to tomorrow? Extract Φ on the correlation scale.
+
+```{r}
+nightly_phi <- function(fit) {
+  unname(coef(fit$modelStruct$corStruct, unconstrained = FALSE))
+}
+```
+
+For the diagonal model, `nightly_phi(model3level_1_diag)` gives `r sprintf("%.3f", nightly_phi(model3level_1_diag))`. After accounting for the predictors and random effects, consecutive nights’ residuals show little correlation.
 
 Next, allow two pairs of group effects to covary. The first pair contains the intercept and within-person conflict slope for the reference category. The second contains the differences in intercept and slope between relationship-quality categories. The model fixes covariances between the two pairs at zero.
 
@@ -77,8 +107,6 @@ model3level_1_h <- lme(
   method = "REML",
   correlation = corAR1()
 )
-summary(model3level_1_h)
-
 ```
 
 Finally, estimate all six covariances among the four group effects. With 20 groups, this asks more of the data.
@@ -97,11 +125,58 @@ model3level_1_f <- lme(
 )
 ```
 
+### Compare the covariance models
+
+Read across each row to see what changes when the model allows more group effects to covary. **Conflict** is the within-person conflict slope for the reference relationship-quality category. **Quality** is the difference in intercepts between categories at the diary midpoint and zero on the centered conflict predictors. **Interaction** is the difference in conflict slopes between categories.
+
 ```{r}
-summary(model3level_1_f)
+#| code-fold: true
+#| code-summary: "How to arrange the nlme estimates for comparison"
+random_effects <- function(fit, level, label) {
+  block <- fit$modelStruct$reStruct[[level]]
+  std_dev <- nlme::VarCorr(block, sigma = sigma(fit))[, "StdDev"]
+  correlation <- nlme::corMatrix(block)
+  pairs <- which(lower.tri(correlation), arr.ind = TRUE)
+  terms <- c(
+    "(Intercept)" = "Intercept", confcw = "Conflict", relqual = "Quality",
+    "confcw:relqual" = "Interaction", "relqual:confcw" = "Interaction"
+  )
+  labels <- unname(terms[names(std_dev)])
+  bind_rows(
+    tibble(Component = paste(label, "SD"), Parameter = labels,
+           Estimate = std_dev),
+    tibble(Component = paste(label, "correlation"),
+           Parameter = paste(labels[pairs[, "col"]], labels[pairs[, "row"]],
+                             sep = " / "),
+           Estimate = correlation[pairs])
+  )
+}
+
+diary_variation <- function(fit) {
+  bind_rows(
+    random_effects(fit, "group", "Group"),
+    random_effects(fit, "id", "Participant"),
+    tibble(Component = "Within-participant residuals",
+           Parameter = c("Residual SD", "Consecutive-night correlation (Φ)"),
+           Estimate = c(sigma(fit), nightly_phi(fit)))
+  )
+}
 ```
 
-The three fits use the same observations and fixed effects, so their restricted likelihoods can be compared. Do the additional covariances improve the fit enough to justify the extra parameters?
+```{r}
+list(Diagonal = model3level_1_diag, `Two blocks` = model3level_1_h,
+     Full = model3level_1_f) |>
+  map(diary_variation) |>
+  list_rbind(names_to = "Model") |>
+  pivot_wider(names_from = Model, values_from = Estimate) |>
+  gt::gt(groupname_col = "Component",
+         caption = "Variation in intimacy under three covariance models") |>
+  gt::fmt_number(columns = where(is.numeric), decimals = 3)
+```
+
+All six group correlations in the diagonal model are fixed at zero. In the two-block model, only Intercept / Conflict and Quality / Interaction are estimated. The latter rounds to 1.000. The participant intercept and conflict slope can correlate in all three models. Their correlation describes how participants differ from one another, while Φ describes how one participant’s residuals are related across nights.
+
+All three fits use restricted maximum likelihood (REML). Here the observations and fixed-effects formula stay the same while the covariance assumptions change, so we can compare restricted likelihoods. [Chapter 4 (Known groups)](growth-differences.qmd#method-for-model-comparisons) used maximum likelihood because its first comparison changed the fixed effects. Do the additional covariances improve the fit enough to justify the extra parameters?
 
 ```{r}
 lrtest(model3level_1_diag, model3level_1_h)
@@ -115,17 +190,36 @@ Both likelihood-ratio tests give little evidence that the added covariances impr
 
 ### Inspect the fitted contrasts {#visualize-results-1}
 
-To follow the original worked example, the next figures use the full covariance model. Treat its person-level contrasts as illustrations. To explore sensitivity, replace `model3level_1_f` with `model3level_1_diag` in the call below and compare the plots. Include the participant’s actual group in each prediction so the conditional line includes both group and person random effects.
+To follow the original worked example, the next figures use the full covariance model. Treat its person-level contrasts as illustrations. To see how much this choice matters for one person, compare participant 45’s conflict-day difference under the two fits using the table below. Include the participant’s actual group in each prediction so the conditional line includes both group and person random effects.
 
 ```{r}
 process3level_1 |>
   distinct(group, id, relqual) |>
-  mutate(quality = relqual) ->
+  mutate(category = relqual) ->
 people_1
 
 profiles_1 <- conflict_profiles(model3level_1_f, people_1, usual_conflict)
 lines_1 <- diary_predictions(process3level_1, profiles_1)
 ```
+
+```{r}
+person_45 <- filter(people_1, id == 45)
+
+bind_rows(
+  "Diagonal" = conflict_profiles(model3level_1_diag, person_45, usual_conflict),
+  "Full" = filter(profiles_1, id == 45),
+  .id = "Covariance"
+) |>
+  select(Covariance, slope) ->
+contrasts_45
+
+contrasts_45 |>
+  gt::gt(caption = "Participant 45’s fitted difference in intimacy points") |>
+  gt::cols_label(slope = "Conflict minus no conflict") |>
+  gt::fmt_number(columns = slope, decimals = 2)
+```
+
+For participant 45, both models predict lower intimacy on conflict days. The estimated drop changes from `r sprintf("%.2f", -contrasts_45$slope[1])` points with diagonal covariance to `r sprintf("%.2f", -contrasts_45$slope[2])` points with full covariance.
 
 #### Person-specific predictions {#person-specific-predictions-1}
 
@@ -138,7 +232,7 @@ Each panel shows one person’s observed scores and fitted contrast. The strip g
 #| fig-height: 7
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  filter(lines_1, quality == "Low") |>
+  filter(lines_1, category == "Low") |>
     plot_conflict_panels(pal = pal)
 })
 ```
@@ -150,14 +244,14 @@ draw_figure(function(pal) {
 #| fig-height: 7
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  filter(lines_1, quality == "High") |>
+  filter(lines_1, category == "High") |>
     plot_conflict_panels(pal = pal)
 })
 ```
 
 #### Population and participant slopes {#population-and-participant-slopes-1}
 
-The thicker line shows the population contrast. Each grey line shows one participant’s contrast over the conflict values they reported.
+The thicker line shows the population contrast. Each gray line shows one participant’s contrast over the conflict values they reported.
 
 ```{r}
 #| label: person-randomized-population-lines
@@ -172,14 +266,14 @@ draw_figure(function(pal) {
 
 #### Selected participants {#selected-participants-1}
 
-Compare the slope distribution within each group, then inspect the participants selected in the original example.
+Within each relationship-quality category, use the strip labels to compare the steepest decline in these panels with the shallowest decline or increase. The percentiles show where these examples fall among the other participants.
 
 ```{r}
 profiles_1 |>
   reframe(
     percentile = c(0, 5, 25, 50, 75, 95, 100),
     slope = quantile(slope, percentile / 100, names = FALSE),
-    .by = quality
+    .by = category
   )
 ```
 
@@ -191,7 +285,7 @@ profiles_1 |>
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   lines_1 |>
-    filter(quality == "Low", id %in% c(48, 45, 26, 28, 46, 41, 21)) |>
+    filter(category == "Low", id %in% c(48, 45, 26, 28, 46, 41, 21)) |>
     plot_conflict_panels(columns = 7, pal = pal)
 })
 ```
@@ -204,7 +298,7 @@ draw_figure(function(pal) {
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   lines_1 |>
-    filter(quality == "High", id %in% c(11, 59, 61, 55, 15, 29, 31)) |>
+    filter(category == "High", id %in% c(11, 59, 61, 55, 15, 29, 31)) |>
     plot_conflict_panels(columns = 7, pal = pal)
 })
 ```
@@ -260,10 +354,18 @@ model3level_2 <- lme(
   control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim"),
   correlation = corAR1()
 )
-summary(model3level_2)
 ```
 
 Each group has its own intercept and within-person conflict slope. The assigned condition is constant within a group.
+
+```{r}
+fixed_effects_table(model3level_2, "Fixed effects for group-assigned condition")
+
+diary_variation(model3level_2) |>
+  gt::gt(groupname_col = "Component",
+         caption = "Variation in intimacy with one condition per group") |>
+  gt::fmt_number(columns = Estimate, decimals = 3)
+```
 
 ### Inspect the fitted contrasts {#visualize-results-2}
 
@@ -272,7 +374,7 @@ Use the assigned group condition in the grid. These predictions require both ass
 ```{r}
 process3level_2 |>
   distinct(group, id, relqual_a) |>
-  mutate(quality = relqual_a) ->
+  mutate(category = relqual_a) ->
 people_2
 
 profiles_2 <- conflict_profiles(model3level_2, people_2, usual_conflict)
@@ -281,89 +383,90 @@ lines_2 <- diary_predictions(process3level_2, profiles_2)
 
 #### Person-specific predictions {#person-specific-predictions-2}
 
-Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within relationship-quality group.
+Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within assigned group condition.
 
 ```{r}
 #| label: group-randomized-low-profiles
-#| fig-alt: "Observed intimacy and fitted conflict contrasts in the low-quality group."
+#| fig-alt: "Observed intimacy and fitted conflict contrasts in groups assigned to the low condition."
 #| fig-width: 9
 #| fig-height: 7
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  filter(lines_2, quality == "Low") |>
+  filter(lines_2, category == "Low") |>
     plot_conflict_panels(pal = pal)
 })
 ```
 
 ```{r}
 #| label: group-randomized-high-profiles
-#| fig-alt: "Observed intimacy and fitted conflict contrasts in the high-quality group."
+#| fig-alt: "Observed intimacy and fitted conflict contrasts in groups assigned to the high condition."
 #| fig-width: 9
 #| fig-height: 7
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  filter(lines_2, quality == "High") |>
+  filter(lines_2, category == "High") |>
     plot_conflict_panels(pal = pal)
 })
 ```
 
 #### Population and participant slopes {#population-and-participant-slopes-2}
 
-The thicker line shows the population contrast. Each grey line shows one participant’s contrast over the conflict values they reported.
+The thicker line shows the population contrast. Each gray line shows one participant’s contrast over the conflict values they reported.
 
 ```{r}
 #| label: group-randomized-population-lines
-#| fig-alt: "Individual conflict contrasts and a population reference by relationship quality."
+#| fig-alt: "Individual conflict contrasts and a population reference by assigned group condition."
 #| fig-width: 9
 #| fig-height: 4
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  plot_conflict_lines(lines_2, pal = pal)
+  plot_conflict_lines(lines_2, group_label = "Assigned condition", pal = pal)
 })
 ```
 
 #### Selected participants {#selected-participants-2}
 
-Compare the slope distribution within each group, then inspect the participants selected in the original example.
+Within each assigned condition, compare the first and last selected panels. How much do the participants’ estimated changes in intimacy differ, even though they share the same condition?
 
 ```{r}
 profiles_2 |>
   reframe(
     percentile = c(0, 5, 25, 50, 75, 95, 100),
     slope = quantile(slope, percentile / 100, names = FALSE),
-    .by = quality
-  )
+    .by = category
+  ) |>
+  rename(assigned_condition = category)
 ```
 
 ```{r}
 #| label: group-randomized-selected-low
-#| fig-alt: "Selected participants in the low-quality group ordered by fitted slope."
+#| fig-alt: "Selected participants in groups assigned to the low condition ordered by fitted slope."
 #| fig-width: 9
 #| fig-height: 3.5
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   lines_2 |>
-    filter(quality == "Low", id %in% c(48, 58, 66, 10, 37, 21, 31)) |>
+    filter(category == "Low", id %in% c(48, 58, 66, 10, 37, 21, 31)) |>
     plot_conflict_panels(columns = 7, pal = pal)
 })
 ```
 
 ```{r}
 #| label: group-randomized-selected-high
-#| fig-alt: "Selected participants in the high-quality group ordered by fitted slope."
+#| fig-alt: "Selected participants in groups assigned to the high condition ordered by fitted slope."
 #| fig-width: 9
 #| fig-height: 3.5
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   lines_2 |>
-    filter(quality == "High", id %in% c(38, 59, 8, 46, 33, 12, 3)) |>
+    filter(category == "High", id %in% c(38, 59, 8, 46, 33, 12, 3)) |>
     plot_conflict_panels(columns = 7, pal = pal)
 })
 ```
 
 ```{r}
 #| label: group-randomized-selected-lines
-#| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each quality group."
+#| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each assigned condition."
 #| fig-width: 9
 #| fig-height: 4
 #| renderings: [light, dark]
@@ -373,9 +476,17 @@ draw_figure(function(pal) {
       48, 58, 66, 10, 37, 21, 31,
       38, 59, 8, 46, 33, 12, 3
     )) |>
-    plot_conflict_lines(show_observations = TRUE, pal = pal)
+    plot_conflict_lines(
+      show_observations = TRUE, group_label = "Assigned condition", pal = pal
+    )
 })
 ```
+
+## What can each grouping tell us?
+
+In the first design, two people in group 2 can differ in measured relationship quality, so comparing them gives information about the quality difference within a group. In the second design, everyone in a group shares its condition. Two people in that group can show different conflict slopes, but estimating the condition difference requires comparing people in **different groups**. That is why the second model gives each group its own intercept and conflict slope and omits a separate within-group coefficient for condition.
+
+The 28 nights per person help estimate how intimacy differs between conflict and no-conflict days. For a comparison of assigned conditions, the independent units of assignment are the 20 groups.
 
 ## References {#references}
 

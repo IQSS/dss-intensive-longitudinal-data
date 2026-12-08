@@ -19,98 +19,106 @@ label values relqual treatlabel
 save "stata-process-output/process.dta", replace
 ```
 
-**Panel plots for Intimacy for the Low Relationship Quality Group**
+#### Nightly intimacy
 
 ```stata
 twoway connect intimacy time if relqual == 0, ///
-    by(id, note("") title(Low Relationship Quality)) ///
+    by(id, note("") ///
+       title(Low Relationship Quality, size(*0.56)) iscale(*1.15)) ///
+    subtitle(, size(*1.15)) ///
+    xlabel(0 14 27, labsize(*1.20)) ///
     scheme(s1mono) ///
-    xtitle(Diary day) ytitle(Intimacy) msize(small) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Diary day, size(*0.65)) ytitle(Intimacy, size(*0.65)) msize(small) ///
+    ylabel(, angle(0) nogrid labsize(*1.20)) xsize(5) ysize(5)
 graph save "stata-process-output/intimacy_low.gph", replace
 graph export "stata-process-output/intimacy_low.svg", replace
 ```
 
-![Daily intimacy observations by participant in the low relationship-quality group.](images/process/intimacy_low.svg){.stata-figure fig-alt="Daily intimacy observations by participant in the low relationship-quality group."}
-
-**Panel plots for Intimacy for the High Relationship Quality Group**
+![Each panel follows one participant for 28 nights. Compare how much intimacy fluctuates from night to night within each person.](images/process/intimacy_low.svg){.stata-figure fig-alt="Daily intimacy observations by participant in the low relationship-quality group."}
 
 ```stata
 twoway connect intimacy time if relqual == 1, ///
-    by(id, note("") title(High Relationship Quality)) ///
+    by(id, note("") ///
+       title(High Relationship Quality, size(*0.56)) iscale(*1.15)) ///
+    subtitle(, size(*1.30)) ///
+    xlabel(0 14 27, labsize(*1.35)) ///
     scheme(s1mono) ///
-    xtitle(Diary day) ytitle(Intimacy) msize(small) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Diary day, size(*0.65)) ytitle(Intimacy, size(*0.65)) msize(small) ///
+    ylabel(, angle(0) nogrid labsize(*1.35)) xsize(5) ysize(5)
 graph save "stata-process-output/intimacy_high.gph", replace
 graph export "stata-process-output/intimacy_high.svg", replace
 ```
 
-![Daily intimacy observations by participant in the high relationship-quality group.](images/process/intimacy_high.svg){.stata-figure fig-alt="Daily intimacy observations by participant in the high relationship-quality group."}
-
-**Panel plots for Low and High Quality Group Combined**
+![Participant 20’s intimacy scores range from below 1 to nearly 9 over these four weeks. How does that range compare with those of others in the same relationship-quality group?](images/process/intimacy_high.svg){.stata-figure fig-alt="Daily intimacy observations by participant in the high relationship-quality group."}
 
 ```stata
 graph combine ///
     "stata-process-output/intimacy_low.gph" ///
     "stata-process-output/intimacy_high.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(1) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/combined.gph", replace
 graph export "stata-process-output/combined.svg", replace
 ```
 
-![Daily intimacy trajectories in both relationship-quality groups.](images/process/combined.svg){.stata-figure fig-alt="Daily intimacy trajectories in both relationship-quality groups."}
+![The upper panels show the low relationship-quality group and the lower panels the high group. See how much two people’s diaries can differ even within the same group.](images/process/combined.svg){.stata-figure fig-alt="Daily intimacy trajectories in both relationship-quality groups."}
 
-**Panel plots for Conflict for the Low Relationship Quality Group**
+#### Nights with conflict
 
 ```stata
 twoway connect conflict time if relqual == 0, ///
-    by(id, note("") title(Low Relationship Quality)) ///
+    by(id, note("") ///
+       title(Low Relationship Quality, size(*0.56)) iscale(*1.15)) ///
+    subtitle(, size(*1.15)) ///
+    xlabel(0 14 27, labsize(*1.20)) ///
     scheme(s1mono) ///
-    xtitle(Diary day) ytitle(Conflict) msize(small) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Diary day, size(*0.65)) ytitle(Conflict, size(*0.65)) msize(small) ///
+    ylabel(, angle(0) nogrid labsize(*1.20)) xsize(5) ysize(5)
 graph save "stata-process-output/conflict_low.gph", replace
 graph export "stata-process-output/conflict_low.svg", replace
 ```
 
-![Daily conflict observations by participant in the low relationship-quality group.](images/process/conflict_low.svg){.stata-figure fig-alt="Daily conflict observations by participant in the low relationship-quality group."}
-
-**Panel plots for Conflict for the High Relationship Quality Group**
+![A point at 1 marks a night with conflict. Participant 4 reported conflict on 14 nights, while participant 22 reported none.](images/process/conflict_low.svg){.stata-figure fig-alt="Daily conflict observations by participant in the low relationship-quality group."}
 
 ```stata
 twoway connect conflict time if relqual == 1, ///
-    by(id, note("") title(High Relationship Quality)) ///
+    by(id, note("") ///
+       title(High Relationship Quality, size(*0.56)) iscale(*1.15)) ///
+    subtitle(, size(*1.30)) ///
+    xlabel(0 14 27, labsize(*1.35)) ///
     scheme(s1mono) ///
-    xtitle(Diary day) ytitle(Conflict) msize(small) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle(Diary day, size(*0.65)) ytitle(Conflict, size(*0.65)) msize(small) ///
+    ylabel(, angle(0) nogrid labsize(*1.35)) xsize(5) ysize(5)
 graph save "stata-process-output/conflict_high.gph", replace
 graph export "stata-process-output/conflict_high.svg", replace
 ```
 
-![Daily conflict observations by participant in the high relationship-quality group.](images/process/conflict_high.svg){.stata-figure fig-alt="Daily conflict observations by participant in the high relationship-quality group."}
-
-**Panel plots for Low and High Quality Group Combined**
+![Follow participant 20’s line across the four weeks. It stays at zero, even though this participant’s intimacy scores fluctuated over the same nights.](images/process/conflict_high.svg){.stata-figure fig-alt="Daily conflict observations by participant in the high relationship-quality group."}
 
 ```stata
 graph combine ///
     "stata-process-output/conflict_low.gph" ///
     "stata-process-output/conflict_high.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(1) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/conflict_combined.gph", replace
 graph export "stata-process-output/conflict_combined.svg", replace
 ```
 
-![Daily conflict indicators in both relationship-quality groups.](images/process/conflict_combined.svg){.stata-figure fig-alt="Daily conflict indicators in both relationship-quality groups."}
+![Look for people who reported both kinds of night. Their diaries let us compare intimacy on conflict and no-conflict nights for the same person.](images/process/conflict_combined.svg){.stata-figure fig-alt="Daily conflict indicators in both relationship-quality groups."}
 
 ### Fit the diary model with AR(1) errors {#run-causal-process-model-with-ar1-errors}
 
-This model estimates the association between same-evening conflict and intimacy separately within each relationship-quality group. The weekly time trend uses `time7c`. The residual correlation uses the diary day index.
+This model estimates the association between same-evening conflict and intimacy separately within each relationship-quality group. The within-person predictor `confcw` subtracts the person’s fraction of conflict days from each night’s conflict indicator. The between-person predictor `confcb` subtracts the sample fraction from the person’s fraction. [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd#time-varying-predictors-within-vs.-between) works through the calculation. The weekly time trend uses `time7c`. The residual correlation uses the diary day index.
 
 ```stata
 mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
     || id: confcw, res(ar1, t(time)) cov(un) reml
+lincom confcw
+lincom confcw + 1.relqual#c.confcw
 predict m1, fitted
 save "stata-process-output/process.dta", replace
 ```
+
+A conflict day and a no-conflict day differ by one unit of `confcw` for the same person. The first `lincom` should give about −2.01 intimacy points for the low relationship-quality group, and the second about −0.99 for the high group.
 
 ## Compare population and participant predictions {#visualize-results}
 
@@ -147,25 +155,24 @@ save "stata-process-output/process.dta", replace
 
 ### Compare the two relationship-quality groups {#panel-plots-and-spaghetti-plots-for-low-relationship-quality-group-and-high-relationship-quality-group}
 
-**Panel plots of Intimacy as a Function of Conflict: Raw Data and Model Predictions for the Low Relationship Quality Group**
-
 ```stata
 use "stata-process-output/process.dta", clear
 keep if relqual == 0
 twoway scatter intimacy conflict, ///
     msize(vsmall) mcolor(black) lcolor(black) ///
     || line pred conflict, lcolor(black) ///
-    by(id, note("") title(Low Relationship Quality) legend(off)) ///
+    by(id, note("") ///
+       title(Low Relationship Quality, size(*0.56)) legend(off) iscale(*1.15)) ///
+    subtitle(, size(*1.15)) ///
+    xlabel(0 1, labsize(*1.20)) ///
     scheme(s1mono) ///
-    xtitle(conflict (0,1)) ytitle(Intimacy) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle("Conflict (0, 1)", size(*0.65)) ytitle(Intimacy, size(*0.65)) ///
+    ylabel(, angle(0) nogrid labsize(*1.20)) xsize(5) ysize(5)
 graph save "stata-process-output/fit_low.gph", replace
 graph export "stata-process-output/fit_low.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for participants in the low-quality group.](images/process/fit_low.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in the low-quality group."}
-
-**Participant trajectories for Low Relationship Quality Groups**
+![Each dot is one night’s intimacy score. The fitted line connects predictions for a no-conflict night (0) and a conflict night (1). For participant 45, the predicted drop is nearly four points.](images/process/fit_low.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in the low-quality group."}
 
 ```stata
 levelsof id, local(people)
@@ -175,15 +182,14 @@ foreach who of local people {
         sort lcolor(gs10) lwidth(thin))
 }
 twoway `lines' (line typical conflict, sort lcolor(black) lwidth(thick)), ///
+    xlabel(0 1, labsize(*0.76)) ylabel(, labsize(*0.76)) ///
     scheme(s1mono) legend(off) ///
-    xtitle(Conflict) ytitle(Intimacy)
+    xtitle(Conflict, size(*0.90)) ytitle(Intimacy, size(*0.90))
 graph save "stata-process-output/shrink_low.gph", replace
 graph export "stata-process-output/shrink_low.svg", replace
 ```
 
-![Population and individual conflict contrasts for participants in the low-quality group.](images/process/shrink_low.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in the low-quality group."}
-
-**Panel plots of Intimacy as a Function of Conflict: Raw Data and Model Predictions for the High Relationship Quality Group**
+![The thick line shows a predicted drop of about two intimacy points on conflict nights in the low relationship-quality group. Some participants’ thin lines fall more steeply.](images/process/shrink_low.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in the low-quality group."}
 
 ```stata
 use "stata-process-output/process.dta", clear
@@ -191,17 +197,18 @@ keep if relqual == 1
 twoway scatter intimacy conflict, ///
     msize(vsmall) mcolor(black) lcolor(black) ///
     || line pred conflict, lcolor(black) ///
-    by(id, note("") title(High Relationship Quality) legend(off)) ///
+    by(id, note("") ///
+       title(High Relationship Quality, size(*0.56)) legend(off) iscale(*1.15)) ///
+    subtitle(, size(*1.30)) ///
+    xlabel(0 1, labsize(*1.35)) ///
     scheme(s1mono) ///
-    xtitle(conflict (0,1)) ytitle(Intimacy) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle("Conflict (0, 1)", size(*0.65)) ytitle(Intimacy, size(*0.65)) ///
+    ylabel(, angle(0) nogrid labsize(*1.35)) xsize(5) ysize(5)
 graph save "stata-process-output/fit_high.gph", replace
 graph export "stata-process-output/fit_high.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for participants in the high-quality group.](images/process/fit_high.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in the high-quality group."}
-
-**Participant trajectories for High Relationship Quality Groups**
+![Participant 20 has points only at zero. Their diary gives us no conflict nights to compare with their no-conflict nights.](images/process/fit_high.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in the high-quality group."}
 
 ```stata
 levelsof id, local(people)
@@ -211,43 +218,38 @@ foreach who of local people {
         sort lcolor(gs10) lwidth(thin))
 }
 twoway `lines' (line typical conflict, sort lcolor(black) lwidth(thick)), ///
+    xlabel(0 1, labsize(*0.76)) ylabel(, labsize(*0.76)) ///
     scheme(s1mono) legend(off) ///
-    xtitle(Conflict) ytitle(Intimacy)
+    xtitle(Conflict, size(*0.90)) ytitle(Intimacy, size(*0.90))
 graph save "stata-process-output/shrink_high.gph", replace
 graph export "stata-process-output/shrink_high.svg", replace
 ```
 
-![Population and individual conflict contrasts for participants in the high-quality group.](images/process/shrink_high.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in the high-quality group."}
-
-**Actual and Model-Predicted Conflict and Intimacy: Combined Groups**
+![In the high relationship-quality group, the thick line drops by about one intimacy point. Some individual lines rise, so the group average does not describe everyone’s experience.](images/process/shrink_high.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in the high-quality group."}
 
 ```stata
 graph combine ///
     "stata-process-output/fit_low.gph" ///
     "stata-process-output/fit_high.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(1) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/fit_combined.gph", replace
 graph export "stata-process-output/fit_combined.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for participants in both quality groups.](images/process/fit_combined.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in both quality groups."}
-
-**Spaghetti Plot of Conflict and Intimacy: Combined Groups**
+![In both groups, people can report quite different intimacy scores on nights with the same conflict status. The fitted lines summarize the within-person comparison.](images/process/fit_combined.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in both quality groups."}
 
 ```stata
 graph combine ///
     "stata-process-output/shrink_low.gph" ///
     "stata-process-output/shrink_high.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(0.73) rows(2) xsize(5.5) ysize(8)
 graph save "stata-process-output/shrink_combined.gph", replace
 graph export "stata-process-output/shrink_combined.svg", replace
 ```
 
-![Population and individual conflict contrasts for participants in both quality groups.](images/process/shrink_combined.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in both quality groups."}
+![Read the endpoints of the thick lines. The estimated conflict-day drop is about two intimacy points in the low relationship-quality group (top) and one point in the high group (bottom).](images/process/shrink_combined.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in both quality groups."}
 
 ### Inspect selected participants {#visualize-results-for-selected-ids-in-low-relationship-quality-group-and-high-relationship-quality-group}
-
-**Panel plots for five selected IDs in Low RQ Group**
 
 ```stata
 use "stata-process-output/process.dta", clear
@@ -255,17 +257,18 @@ keep if id == 45 |id == 8 | id == 47 | id == 46 | id == 41
 twoway scatter intimacy conflict, ///
     msize(vsmall) mcolor(black) lcolor(black) ///
     || line pred conflict, lcolor(black) ///
-    by(id, note("") title(Low Relationship Quality) legend(off)) ///
+    by(id, note("") ///
+       title(Low Relationship Quality, size(*0.56)) legend(off) iscale(*1.15)) ///
+    subtitle(, size(*0.57)) ///
+    xlabel(0 1, labsize(*0.60)) ///
     scheme(s1mono) ///
-    xtitle(conflict (0,1)) ytitle(Intimacy) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle("Conflict (0, 1)", size(*0.65)) ytitle(Intimacy, size(*0.65)) ///
+    ylabel(, angle(0) nogrid labsize(*0.60)) xsize(5) ysize(5)
 graph save "stata-process-output/quan_fit_low.gph", replace
 graph export "stata-process-output/quan_fit_low.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for selected participants in the low-quality group.](images/process/quan_fit_low.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the low-quality group."}
-
-**Participant trajectories for Selected IDs in Low RQ Group after Multilevel Model**
+![Among these five participants, 45 has a steep drop in predicted intimacy on conflict nights, while 41’s line is nearly flat.](images/process/quan_fit_low.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the low-quality group."}
 
 ```stata
 levelsof id, local(people)
@@ -275,15 +278,14 @@ foreach who of local people {
         sort lcolor(gs10) lwidth(thin))
 }
 twoway `lines' (line typical conflict, sort lcolor(black) lwidth(thick)), ///
+    xlabel(0 1, labsize(*0.76)) ylabel(, labsize(*0.76)) ///
     scheme(s1mono) legend(off) ///
-    xtitle(Conflict) ytitle(Intimacy)
+    xtitle(Conflict, size(*0.90)) ytitle(Intimacy, size(*0.90))
 graph save "stata-process-output/quan_shrink_low.gph", replace
 graph export "stata-process-output/quan_shrink_low.svg", replace
 ```
 
-![Population and individual conflict contrasts for selected participants in the low-quality group.](images/process/quan_shrink_low.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in the low-quality group."}
-
-**Panel plots for five selected IDs in High RQ Group**
+![Participant 47’s predicted drop of about two points closely matches the average drop in the low relationship-quality group. The other four slopes show how much individual estimates can differ from that average.](images/process/quan_shrink_low.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in the low-quality group."}
 
 ```stata
 use "stata-process-output/process.dta", clear
@@ -291,17 +293,18 @@ keep if id == 59 |id == 5 | id == 14 | id == 24 | id == 29
 twoway scatter intimacy conflict, ///
     msize(vsmall) mcolor(black) lcolor(black) ///
     || line pred conflict, lcolor(black) ///
-    by(id, note("") title(High Relationship Quality) legend(off)) ///
+    by(id, note("") ///
+       title(High Relationship Quality, size(*0.56)) legend(off) iscale(*1.15)) ///
+    subtitle(, size(*0.57)) ///
+    xlabel(0 1, labsize(*0.60)) ///
     scheme(s1mono) ///
-    xtitle(conflict (0,1)) ytitle(Intimacy) ///
-    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+    xtitle("Conflict (0, 1)", size(*0.65)) ytitle(Intimacy, size(*0.65)) ///
+    ylabel(, angle(0) nogrid labsize(*0.60)) xsize(5) ysize(5)
 graph save "stata-process-output/quan_fit_high.gph", replace
 graph export "stata-process-output/quan_fit_high.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for selected participants in the high-quality group.](images/process/quan_fit_high.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the high-quality group."}
-
-**Participant trajectories for Selected IDs in High RQ Group after Multilevel Model**
+![Participants 59 and 29 each reported three conflict nights. Predicted intimacy on those nights is lower for participant 59 and higher for participant 29 than on their respective no-conflict nights.](images/process/quan_fit_high.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the high-quality group."}
 
 ```stata
 levelsof id, local(people)
@@ -311,39 +314,36 @@ foreach who of local people {
         sort lcolor(gs10) lwidth(thin))
 }
 twoway `lines' (line typical conflict, sort lcolor(black) lwidth(thick)), ///
+    xlabel(0 1, labsize(*0.76)) ylabel(, labsize(*0.76)) ///
     scheme(s1mono) legend(off) ///
-    xtitle(Conflict) ytitle(Intimacy)
+    xtitle(Conflict, size(*0.90)) ytitle(Intimacy, size(*0.90))
 graph save "stata-process-output/quan_shrink_high.gph", replace
 graph export "stata-process-output/quan_shrink_high.svg", replace
 ```
 
-![Population and individual conflict contrasts for selected participants in the high-quality group.](images/process/quan_shrink_high.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in the high-quality group."}
-
-**Panel plots for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model**
+![The five thin lines span a drop of about 3.3 points to an increase of about 1.4 points. The thick line gives the high relationship-quality group’s average drop of about one point.](images/process/quan_shrink_high.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in the high-quality group."}
 
 ```stata
 graph combine ///
     "stata-process-output/quan_fit_low.gph" ///
     "stata-process-output/quan_fit_high.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(1) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/quan_fit_combined.gph", replace
 graph export "stata-process-output/quan_fit_combined.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for selected participants in both quality groups.](images/process/quan_fit_combined.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in both quality groups."}
-
-**Participant trajectories for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model**
+![Compare participants 41 (top) and 29 (bottom). Both have upward fitted lines, although they belong to different relationship-quality groups.](images/process/quan_fit_combined.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in both quality groups."}
 
 ```stata
 graph combine ///
     "stata-process-output/quan_shrink_low.gph" ///
     "stata-process-output/quan_shrink_high.gph", ///
-    scheme(s1mono) row(2) xsize(5) ysize(10)
+    scheme(s1mono) iscale(0.73) rows(2) xsize(5.5) ysize(8)
 graph save "stata-process-output/quan_shrink_combined.gph", replace
 graph export "stata-process-output/quan_shrink_combined.svg", replace
 ```
 
-![Population and individual conflict contrasts for selected participants in both quality groups.](images/process/quan_shrink_combined.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in both quality groups."}
+![The thick line slopes downward in both groups. Each set of five participants also includes someone whose predicted intimacy is higher on a conflict night.](images/process/quan_shrink_combined.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in both quality groups."}
 
 ## Extension: Three-Level Models
 

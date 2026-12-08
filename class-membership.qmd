@@ -4,7 +4,7 @@ title: "What does membership in a latent class mean?"
 
 ## Explore the posterior probabilities {#visualize-fit-statistics}
 
-Use the two-class random-slope model as a worked example, then compare it with the three-class fit. Class numbers are labels and may switch between fits.
+[Chapter 5 (Choosing a mixture model)](latent-trajectories.qmd) favored a single population with individual differences in starting intimacy and change. Suppose we nevertheless fitted two classes. How confidently could we assign someone to one of them? We use the two-class model with random intercepts and slopes and a serial residual process. If someone reports higher intimacy than their trajectory predicts one week, the model allows some of that deviation to persist into the next week. We then compare assignments under a three-class model with the same residual structure. Class numbers are labels and may switch between fits.
 
 Download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`. Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
@@ -14,7 +14,7 @@ source("models/plot-appearance.R")
 time <- read_csv("data/weekly-intimacy.csv", show_col_types = FALSE)
 ```
 
-Download the saved probabilities for the [two-class model](data/mixture-classes-2.csv){download="mixture-classes-2.csv"} and the [three-class model](data/mixture-classes-3.csv){download="mixture-classes-3.csv"}. Each table contains all 50 participants. After a refit, the same table is available as `as_tibble(gmm2_2$pprob)` or `as_tibble(gmm2_3$pprob)`. The ID column links each person’s most likely class to their weekly scores.
+Download the saved probabilities for the [two-class model](data/mixture-classes-2.csv){download="mixture-classes-2.csv"} and the [three-class model](data/mixture-classes-3.csv){download="mixture-classes-3.csv"}. Each table contains all 50 participants. After running the random-intercept and random-slope script from Chapter 5, use `as_tibble(fits[[2]]$serial$pprob)` or `as_tibble(fits[[3]]$serial$pprob)` to extract the same tables. The ID column links each person’s most likely class to their weekly scores.
 
 ```{r}
 library(gridExtra)
@@ -24,7 +24,21 @@ posterior_two
 read_csv("data/mixture-classes-3.csv", show_col_types = FALSE) ->
 posterior_three
 
-list(two = posterior_two, three = posterior_three) |>
+posterior_two |>
+  filter(id %in% c(34, 1)) |>
+  arrange(desc(id)) |>
+  select(Participant = id, `Assigned class` = class,
+         `Class 1` = prob1, `Class 2` = prob2) |>
+  gt::gt(caption = "Two participants’ probabilities under the two-class model") |>
+  gt::fmt_percent(columns = c(`Class 1`, `Class 2`), decimals = 1)
+```
+
+Given participant 34’s weekly scores and the fitted model, the probabilities are 32.2% for class 1 and 67.8% for class 2. We assign this participant to class 2 because it has the higher probability. Participant 1 also goes into class 2, with a probability of 99.7%. Each will count once in the treatment table later in this chapter.
+
+How often are assignments this clear? For each model, compare people assigned to the same class. The table gives the fraction of all 50 people assigned to each class, their median probability for that class, and the share of those assignments with a probability above 90%.
+
+```{r}
+list("Two classes" = posterior_two, "Three classes" = posterior_three) |>
   list_rbind(names_to = "model") |>
   pivot_longer(
     starts_with("prob"),
@@ -34,38 +48,39 @@ list(two = posterior_two, three = posterior_three) |>
   ) ->
 class_probabilities
 
-# Average the candidate-class probabilities within each assigned class.
-class_probabilities |>
-  summarise(
-    mean_probability = mean(probability),
-    .by = c(model, class, candidate)
-  ) |>
-  pivot_wider(
-    names_from = candidate, values_from = mean_probability,
-    names_prefix = "class_"
-  )
-
-# Summarize confidence in the assigned class at each threshold.
 class_probabilities |>
   filter(class == candidate) |>
-  summarise(
-    n = n(),
-    minimum = min(probability), q25 = quantile(probability, 0.25),
-    median = median(probability), mean = mean(probability),
-    q75 = quantile(probability, 0.75), maximum = max(probability),
-    across(
-      probability,
-      list(
-        over_70 = ~ 100 * mean(.x > 0.7),
-        over_80 = ~ 100 * mean(.x > 0.8),
-        over_90 = ~ 100 * mean(.x > 0.9)
-      ),
-      .names = "{.fn}"
-    ),
+  summarize(
+    People = n(),
+    Median = median(probability),
+    Above90 = mean(probability > 0.90),
     .by = c(model, class)
   ) |>
-  mutate(class_percent = 100 * n / sum(n), .by = model)
+  mutate(Share = People / sum(People), .by = model) |>
+  arrange(match(model, c("Two classes", "Three classes")), class) |>
+  select(model, Class = class, People, Share, Median, Above90) |>
+  gt::gt(groupname_col = "model", caption = "Confidence in the assigned class") |>
+  gt::cols_label(Share = "Share of sample", Median = "Median probability",
+                 Above90 = "Above 90%") |>
+  gt::fmt_percent(columns = c(Share, Median, Above90), decimals = 1)
 ```
+
+<details><summary>Compare probabilities for the other possible classes</summary>
+
+For each assigned class, average the probabilities for every candidate class. Read across a row to see how the remaining probability is distributed when three classes are possible.
+
+```{r}
+class_probabilities |>
+  summarize(Mean = mean(probability), .by = c(model, class, candidate)) |>
+  pivot_wider(names_from = candidate, names_prefix = "Class ", values_from = Mean) |>
+  arrange(match(model, c("Two classes", "Three classes")), class) |>
+  gt::gt(groupname_col = "model", caption = "Mean probability by assigned class") |>
+  gt::cols_label(class = "Assigned class") |>
+  gt::fmt_percent(columns = starts_with("Class "), decimals = 1) |>
+  gt::sub_missing(missing_text = "—")
+```
+
+</details>
 
 *Compare observed and smoothed trajectories by assigned class*
 
@@ -79,11 +94,11 @@ plot_classes <- function(posterior, pal) {
     mutate(class = factor(class)) ->
   trajectories
 
-  base <- ggplot(trajectories, aes(time, intimacy, colour = class)) +
+  base <- ggplot(trajectories, aes(time, intimacy, color = class)) +
     coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Week", y = "Intimacy", colour = "Latent class") +
+    labs(x = "Week", y = "Intimacy", color = "Latent class") +
     workshop_theme(pal) +
-    scale_colour_manual(values = pal$classes) +
+    scale_color_manual(values = pal$classes) +
     theme(legend.position = "bottom")
 
   raw <- base +
@@ -131,31 +146,64 @@ These LOESS curves summarize observed scores grouped by most likely class. The s
 
 ## Read the two-class model estimates {#parameter-estimates-of-this-model}
 
-Read the [saved two-class fit](data/mixture-two-class.rds){download="mixture-two-class.rds"} and extract its coefficients, uncertainty, and variance components. Standard errors accompany the class means and changes. Save the [extraction function](models/mixture-estimates.R){download="mixture-estimates.R"} in `models/` to run the example locally.
+Read the [saved two-class fit](data/mixture-two-class.rds){download="mixture-two-class.rds"} and extract the estimates for each class. The standard errors for starting intimacy and change are conditional on the fitted decay rate. Save the [extraction function](models/mixture-estimates.R){download="mixture-estimates.R"} in `models/` to run the example locally.
 
 ```{r}
 source("models/mixture-estimates.R")
 fit <- readRDS("data/mixture-two-class.rds")
 mixture_estimates(fit) |>
+  filter(Parameter != "Measurement-error SD") |>
   mutate(value = if_else(is.na(SE), sprintf("%.3f", Estimate),
                          sprintf("%.3f (%.3f)", Estimate, SE))) |>
   select(Parameter, Class, value) |>
   pivot_wider(names_from = Class, names_prefix = "Class ",
               values_from = value) |>
-  gt::gt(caption = "Two-class random-slope model (fixed-effect SEs in parentheses)")
+  gt::gt(caption = "Two-class serial model (fixed-effect SEs in parentheses)")
 ```
 
-The classes start at similar levels and differ mainly in change over the study. The fitted random intercept and slope are almost perfectly negatively correlated within class. Treat fine differences in covariance cautiously in this small sample.
+```{r}
+#| include: false
+estimates <- mixture_estimates(fit)
+class_change <- estimates |>
+  filter(Parameter == "15-week change") |>
+  arrange(Class) |>
+  pull(Estimate)
+b <- fit$best
+re_correlation <- b[["varcov 2"]] /
+  sqrt(b[["varcov 1"]] * b[["varcov 3"]])
+```
+
+The classes start at similar levels and differ mainly in fitted change. Within each class the estimated intercept–slope correlation is `r sprintf("%.2f", re_correlation)`. Participants starting above their class average tend to increase more slowly. The classes share this correlation under proportional covariance scaling.
+
+### How much do deviations persist from week to week?
+
+The model separates two sources of variation around a participant’s trajectory. A serial deviation can persist across weeks, while independent measurement error affects a single observation. The model uses the same residual parameters for both classes.
+
+```{r}
+b <- fit$best
+residual_parameters <- tibble(
+  Parameter = c("One-week correlation of the serial process",
+                "Serial process SD", "Measurement-error SD"),
+  Estimate = c(exp(-b[["cor1"]]), abs(b[["cor2"]]), abs(b[["stderr"]]))
+)
+residual_parameters |>
+  gt::gt(caption = "Residual variation around a participant’s trajectory") |>
+  gt::fmt_number(columns = Estimate, decimals = 2) |>
+  gt::fmt_number(columns = Estimate, rows = Parameter == "Serial process SD",
+                 decimals = 5)
+```
+
+The fit assigns only `r sprintf("%.5f", abs(b[["cor2"]]))` intimacy points of standard deviation to the serial process, compared with `r sprintf("%.2f", abs(b[["stderr"]]))` points for measurement error. With so little variation persisting across weeks, the data tell us little about the one-week correlation of that process. Once we match the classes by their slopes, the independent-residual fit assigns all 50 participants to the same groups as the serial fit.
 
 ## Check the fitted trajectories {#visualize-results-of-this-model}
 ### Residual diagnostics {#visualize-residuals}
 
-Compare residuals against fitted values for each type of prediction, then check the normal quantile plots for curvature or unusual tails. The [diagnostic data](data/mixture-diagnostics.csv){download="mixture-diagnostics.csv"} come from the two-class fit.
+The marginal prediction averages over participant random effects. The subject-specific prediction also uses the participant’s estimated intercept and slope. Each residual is the observed intimacy score minus its prediction. How much scatter remains once the model uses the person’s own trajectory? The [diagnostic data](data/mixture-diagnostics.csv){download="mixture-diagnostics.csv"} come from the two-class fit.
 
 *Plot the residuals*
 
 ```{r}
-# After a refit, use as_tibble(gmm2_2$pred) for the same five columns.
+# After a refit, use as_tibble(fit$pred) for the same five columns.
 read_csv("data/mixture-diagnostics.csv", show_col_types = FALSE) |>
   pivot_longer(
     c(pred_m, resid_m, pred_ss, resid_ss),
@@ -177,9 +225,9 @@ diagnostics
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   ggplot(diagnostics, aes(pred, resid)) +
-    geom_hline(yintercept = 0, colour = pal$participant) +
+    geom_hline(yintercept = 0, color = pal$participant) +
     geom_point(alpha = 0.35, size = 0.8) +
-    facet_wrap(vars(prediction), scales = "free") +
+    facet_wrap(vars(prediction)) +
     labs(x = "Predicted intimacy", y = "Residual") +
     workshop_theme(pal) ->
   scatter
@@ -190,19 +238,18 @@ draw_figure(function(pal) {
       p = (row_number() - 0.375) / (n() + 0.25),
       theoretical = qnorm(p),
       standardized = (resid - mean(resid)) / sd(resid),
-      band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical),
       .by = prediction
     ) |>
     ggplot(aes(theoretical, standardized)) +
-      geom_ribbon(
-        aes(ymin = theoretical - band, ymax = theoretical + band),
-        fill = pal$band
+      geom_abline(
+        slope = 1, intercept = 0,
+        color = pal$participant
       ) +
-      geom_abline(slope = 1, intercept = 0, colour = pal$participant) +
       geom_point(alpha = 0.45, size = 0.8) +
       facet_wrap(vars(prediction)) +
       labs(
-        x = "Theoretical normal quantile", y = "Standardized residual"
+        x = "Theoretical normal quantile",
+        y = "Standardized residual"
       ) +
       workshop_theme(pal) ->
   qq
@@ -211,13 +258,15 @@ draw_figure(function(pal) {
 })
 ```
 
+Read the top panels on the same scale. Accounting for individual trajectories narrows the vertical spread: the residual standard deviation falls from 1.59 to 1.25 intimacy points. In the lower panels, points along the diagonal follow the expected normal quantiles. Pay particular attention to the ends, where unusually large residuals appear. These 800 observations come from just 50 people.
+
 ### Interpret the class profiles {#visualize-fit-statistics-1}
 
-The class means increase by about 2.76 and 0.28 points over the study. The first class has the steeper mean trajectory. Posterior probabilities tell us how confidently each person follows one of these patterns.
+From the first to last week, fitted mean intimacy increases by `r sprintf("%.2f", class_change[1])` points in class 1 and `r sprintf("%.2f", class_change[2])` in class 2. Class `r which.max(class_change)` has the steeper mean trajectory. Posterior probabilities tell us how confidently each person follows one of these patterns.
 
 ## Compare class assignments with treatment {#assign-class-membership}
 
-Join the highest-probability class to treatment by participant ID. Each cell counts people. Both treatment arms appear in both classes.
+Join the highest-probability class to treatment by participant ID. Each cell counts people. Examine how many participants from each study arm fall in each class.
 
 ```{r}
 posterior_two |>
@@ -236,7 +285,7 @@ A class assignment summarizes a probability distribution. Look at the probabilit
 
 **Try it.** Would someone with a class probability of 0.51 count differently in this table from someone with 0.99?
 
-<details><summary>Check your answer</summary>
+<details class="check-answer"><summary>Check your answer</summary>
 
 Both count once in their most likely class. Their classification uncertainty is very different, which is why the probabilities above matter.
 

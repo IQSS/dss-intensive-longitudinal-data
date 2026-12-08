@@ -32,7 +32,7 @@ Use the nightly observations to distinguish these two associations, fit a mixed 
 
 ## The nightly observations {#the-process-modeling}
 
-Sixty-six women in cohabiting relationships completed a background questionnaire and nightly diaries for 28 evenings. Conflict and intimacy refer to the same evening. Their timing supports an association; the data do not tell us which came first.
+Sixty-six women in cohabiting relationships completed a background questionnaire and nightly diaries for 28 evenings. The background questionnaire supplies each participant’s relationship-quality category (`relqual`), which stays the same across nights. Conflict and intimacy refer to the same evening. Their timing supports an association; the data do not tell us which came first.
 
 ### Research questions {#research-questions}
 
@@ -51,7 +51,7 @@ For someone reporting conflict on a quarter of days, `confcw` is −0.25 on a no
 With $X_{ij}$ representing conflict on day $i$ for participant $j$, the centered quantities are
 
 $$
-\widetilde{T_{ij}}=(T_{ij}-T_{.j})/7
+\widetilde{T_{ij}}=(T_{ij}-13.5)/7
 $$
 
 $$
@@ -62,9 +62,57 @@ $$
 \widetilde{X_{.j}}=(X_{.j}-X_{..})
 $$
 
-Here $X_{..}$ is the mean across all diary observations. The supplied `time7c` subtracts 13.5 from the day index (0–27) and divides by 7. Zero denotes the diary midpoint and one unit denotes a week.
+The overall mean $X_{..}$ is the fraction of all diary entries that report conflict, and $X_{.j}$ is participant $j$’s fraction. The second centered conflict variable, $\widetilde{X_{.j}}$, is `confcb`. Subtract it from the centered daily value to recover `confcw`:
+
+$$
+\widetilde{X_{ij}}-\widetilde{X_{.j}}
+= (X_{ij}-X_{..})-(X_{.j}-X_{..})
+= X_{ij}-X_{.j}.
+$$
+The supplied `time7c` subtracts 13.5 from the day index (0–27) and divides by 7. Zero denotes the diary midpoint and one unit denotes a week.
+
+Download the [nightly diaries](data/nightly-diaries.csv){download="nightly-diaries.csv"} and save the CSV in `data/`.
+
+Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
+
+```{r}
+library(nlme)
+library(tidyverse)
+source("models/plot-appearance.R")
+library(broom.mixed)
+library(marginaleffects)
+library(lmtest)
+```
+
+Use the first five rows from one participant to check the calculation. Compare the daily indicator with the person’s fraction of days with conflict. The two checks verify that the calculated deviations agree with the supplied columns.
+
+```{r}
+process <- read_csv("data/nightly-diaries.csv", show_col_types = FALSE)
+process |>
+  mutate(person_mean = mean(conflict), .by = id) |>
+  mutate(within = conflict - person_mean,
+         between = person_mean - mean(conflict)) ->
+centered
+
+stopifnot(max(abs(centered$within - process$confcw)) < 1e-6,
+          max(abs(centered$between - process$confcb)) < 1e-6)
+centered |>
+  filter(id == first(id)) |>
+  select(id, time, conflict, person_mean, within, between) |>
+  slice_head(n = 5)
+```
+
+**Try it.** What should the average of the within-person deviations be for each ID?
+
+<details class="check-answer"><summary>Check your answer</summary>
+
+Zero, up to rounding. Use `summarize(centered, average = mean(within), .by = id)` to check.
+
+</details>
 
 ## Write the two-level model {#model-mixed-effects-model-equations}
+
+Let $W_j$ be 0 for the low relationship-quality group and 1 for the high relationship-quality group.
 
 Level 1:
 
@@ -95,45 +143,6 @@ $$
 ## Explore the two diary variables {#daily-conflict-and-intimacy-example}
 <span id="visualize-data-before-analysis"></span>
 
-Download the [nightly diaries](data/nightly-diaries.csv){download="nightly-diaries.csv"} and save the CSV in `data/`.
-
-Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
-
-```{r}
-library(nlme)
-library(tidyverse)
-source("models/plot-appearance.R")
-library(broom.mixed)
-library(marginaleffects)
-library(lmtest)
-```
-
-**Read the observations and verify the supplied centered variables**
-
-```{r}
-process <- read_csv("data/nightly-diaries.csv", show_col_types = FALSE)
-process |>
-  mutate(person_mean = mean(conflict), .by = id) |>
-  mutate(within = conflict - person_mean,
-         between = person_mean - mean(conflict)) ->
-centered
-
-stopifnot(max(abs(centered$within - process$confcw)) < 1e-6,
-          max(abs(centered$between - process$confcb)) < 1e-6)
-centered |>
-  filter(id == first(id)) |>
-  select(id, time, conflict, person_mean, within, between) |>
-  slice_head(n = 5)
-```
-
-**Try it.** What should the average of the within-person deviations be for each ID?
-
-<details><summary>Check your answer</summary>
-
-Zero, up to rounding. Use `summarise(centered, average = mean(within), .by = id)` to check.
-
-</details>
-
 ### Plot daily intimacy
 
 Each panel follows one person across 28 diary days in the low relationship-quality group.
@@ -148,7 +157,7 @@ draw_figure(function(pal) {
   process |>
     filter(relqual == 0) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      geom_line(color = pal$highlight, linewidth = 0.4) +
       facet_wrap(vars(id), ncol = 6, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
       labs(
@@ -171,7 +180,7 @@ draw_figure(function(pal) {
   process |>
     filter(relqual == 1) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      geom_line(color = pal$highlight, linewidth = 0.4) +
       facet_wrap(vars(id), ncol = 8, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
       labs(
@@ -196,7 +205,7 @@ draw_figure(function(pal) {
   process |>
     filter(relqual == 0) |>
     ggplot(aes(time, conflict)) +
-      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      geom_line(color = pal$highlight, linewidth = 0.4) +
       facet_wrap(vars(id), ncol = 6, labeller = label_both) +
       scale_y_continuous(breaks = 0:1) +
       labs(
@@ -219,7 +228,7 @@ draw_figure(function(pal) {
   process |>
     filter(relqual == 1) |>
     ggplot(aes(time, conflict)) +
-      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      geom_line(color = pal$highlight, linewidth = 0.4) +
       facet_wrap(vars(id), ncol = 8, labeller = label_both) +
       scale_y_continuous(breaks = 0:1) +
       labs(
@@ -265,12 +274,49 @@ comparisons(
     Quality = if_else(relqual == 1, "High", "Low"),
     Difference = estimate, Lower = conf.low, Upper = conf.high
   ) |>
-  knitr::kable(
-    digits = 2, caption = "Conflict minus no conflict (95% CI)"
-  )
+  gt::gt(caption = "Conflict minus no conflict (95% CI)") |>
+  gt::fmt_number(columns = c(Difference, Lower, Upper), decimals = 2)
 ```
 
-Predicted intimacy on a conflict day was 2.01 points lower in the low relationship-quality group and 0.99 points lower in the high group, on the 0–10 intimacy scale. The within-person association was therefore about 1.02 points weaker in the high group. This is the `confcw:relqual` interaction in the fixed-effects table. The `relqual` coefficient answers a different question. At the diary midpoint, with both conflict predictors at zero, estimated intimacy was 0.65 points higher in the high-quality group.
+Predicted intimacy on a conflict day was 2.01 points lower in the low relationship-quality group and 0.99 points lower in the high group, on the 0–10 intimacy scale. The within-person association was therefore about 1.02 points weaker in the high group. This is the `confcw:relqual` interaction in the fixed-effects table. We can also compare the two groups on each kind of day. Hold diary time at the midpoint and usual conflict frequency at the sample average.
+
+```{r}
+quality_contrasts <- comparisons(
+  cpmodel,
+  variables = list(relqual = c(0, 1)),
+  newdata = datagrid(confcw = conflict_days, time7c = 0, confcb = 0),
+  level = 0
+) |>
+  as_tibble() |>
+  arrange(confcw) |>
+  transmute(
+    Day = if_else(confcw < 0, "No conflict", "Conflict"),
+    Difference = estimate, Lower = conf.low, Upper = conf.high
+  )
+
+quality_contrasts |>
+  gt::gt(caption = "High minus low relationship quality (95% CI)") |>
+  gt::fmt_number(columns = c(Difference, Lower, Upper), decimals = 2)
+```
+
+Predicted intimacy was `r sprintf("%.2f", quality_contrasts$Difference[1])` points higher in the high-quality group on a no-conflict day and `r sprintf("%.2f", quality_contrasts$Difference[2])` points higher on a conflict day. The difference between these contrasts gives the same interaction as comparing the two groups’ conflict slopes.
+
+How does usual conflict frequency relate to intimacy **between people**? Compare two participants in the low relationship-quality group whose fractions of conflict days differ by ten percentage points. Set diary time to the midpoint and `confcw` to zero. On this linear model, that averages each person’s prediction over their own mix of conflict and no-conflict days.
+
+```{r}
+comparisons(
+  cpmodel,
+  variables = list(confcb = c(0, 0.10)),
+  newdata = datagrid(relqual = 0, time7c = 0, confcw = 0),
+  level = 0
+) |>
+  as_tibble() |>
+  select(Difference = estimate, Lower = conf.low, Upper = conf.high) |>
+  gt::gt(caption = "Ten percentage points more conflict days (95% CI)") |>
+  gt::fmt_number(decimals = 2)
+```
+
+The person with more frequent conflict has an estimated average intimacy score just 0.08 points lower, with an interval spanning zero. Compare that with the estimated 2.01-point drop from a no-conflict day to a conflict day for the same person in this group.
 
 The `level = 0` contrasts describe the group trajectories. The estimated random-slope standard deviation was 1.6 points. Under the model's normality assumption, about 95% of participant slopes would fall within 3.2 points of their group's slope, roughly −5.2 to 1.2 in the low group and −4.2 to 2.2 in the high group. The random-intercept standard deviation was 0.90 points.
 
@@ -295,12 +341,12 @@ knitr::read_chunk("models/diary-plots.R")
 
 process |>
   distinct(id, relqual) |>
-  mutate(quality = relqual) ->
+  mutate(category = relqual) ->
 diary_people
 
 diary_profiles <- conflict_profiles(cpmodel, diary_people, usual_conflict)
 diary_lines <- diary_predictions(process, diary_profiles)
-slice_head(arrange(diary_profiles, quality, slope), n = 10)
+slice_head(arrange(diary_profiles, category, slope), n = 10)
 ```
 
 For a fitted value at an actual diary observation, retain that row’s original time and conflict covariates. The following table pairs observations with their conditional fitted values and residuals.
@@ -325,7 +371,7 @@ Each panel shows one person’s observed scores and fitted contrast. The strip g
 #| fig-height: 7
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  filter(diary_lines, quality == "Low") |>
+  filter(diary_lines, category == "Low") |>
     plot_conflict_panels(pal = pal)
 })
 ```
@@ -337,14 +383,22 @@ draw_figure(function(pal) {
 #| fig-height: 7
 #| renderings: [light, dark]
 draw_figure(function(pal) {
-  filter(diary_lines, quality == "High") |>
+  filter(diary_lines, category == "High") |>
     plot_conflict_panels(pal = pal)
 })
 ```
 
+**Try it.** Find participant 20 in the high relationship-quality panels. All their observations are at zero on the conflict axis. Where does the slope in the strip come from?
+
+<details class="check-answer"><summary>Check your answer</summary>
+
+Participants 20, 22, 57, and 64 recorded 28 no-conflict nights each. Their diaries provide no direct comparison with a conflict day. The model can still predict intimacy under both conditions by drawing on participants who experienced both and the fitted relationship between individual intercepts and slopes. The plots draw lines only across observed conflict values, so those four panels have points at zero and no line connecting two conditions. This is an example of the partial pooling in [Chapter 1 (Weekly growth)](growth.qmd#visualize-shrinkage).
+
+</details>
+
 ### Population and participant slopes {#population-and-participant-slopes}
 
-The thicker line shows the population contrast. Each grey line shows one participant’s contrast over the conflict values they reported.
+The thicker line shows the population contrast. Each gray line shows one participant’s contrast over the conflict values they reported.
 
 ```{r}
 #| label: two-level-population-lines
@@ -359,14 +413,14 @@ draw_figure(function(pal) {
 
 ### Inspect selected participants {#selected-participants}
 
-Compare the slope distribution within each group, then inspect the participants selected in the original example.
+Use the percentiles as a guide to the selected panels. Within each relationship-quality category, compare the participant with the steepest drop in predicted intimacy on a conflict day with the one whose predicted intimacy changes least or even increases. The number in each strip gives the fitted difference in points.
 
 ```{r}
 diary_profiles |>
   reframe(
     percentile = c(0, 5, 25, 50, 75, 95, 100),
     slope = quantile(slope, percentile / 100, names = FALSE),
-    .by = quality
+    .by = category
   )
 ```
 
@@ -378,7 +432,7 @@ diary_profiles |>
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   diary_lines |>
-    filter(quality == "Low", id %in% c(45, 8, 47, 46, 41)) |>
+    filter(category == "Low", id %in% c(45, 8, 47, 46, 41)) |>
     plot_conflict_panels(columns = 5, pal = pal)
 })
 ```
@@ -391,7 +445,7 @@ draw_figure(function(pal) {
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   diary_lines |>
-    filter(quality == "High", id %in% c(59, 5, 14, 24, 29)) |>
+    filter(category == "High", id %in% c(59, 5, 14, 24, 29)) |>
     plot_conflict_panels(columns = 5, pal = pal)
 })
 ```

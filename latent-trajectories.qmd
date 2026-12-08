@@ -2,35 +2,35 @@
 title: "How many latent trajectories do the data support?"
 ---
 
-```{r}
-#| include: false
-source("reference-results/use-saved.R")
-use_saved_results("reference-results/growth-differences.json", TRUE)
-for (script in c("lcga", "gmm-intercept", "gmm-slope")) {
-  knitr::read_chunk(file.path("models", paste0(script, ".R")))
-}
-```
-
 ## From observed groups to latent classes {#growth-mixture-modeling-for-group-differences}
-
-The model comparisons use the author’s saved results. The plots use the class assignments and model specification for those fits. Download the R scripts for [latent class growth analysis](models/lcga.R){download="lcga.R"}, [random intercepts](models/gmm-intercept.R){download="gmm-intercept.R"}, or [random intercepts and slopes](models/gmm-slope.R){download="gmm-slope.R"} to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
 
 In the known-group analysis we knew each participant’s treatment arm before fitting the model. Here class membership is unobserved. A mixture model estimates class-specific trajectories and a probability of belonging to each class for each participant.
 
 ### Questions for the model comparison {#research-questions-1}
 
 Ask three questions before interpreting a class.
+
 1. How much variation should be permitted within each class?
 2. How many classes does the evidence support within that family?
 3. How confidently can we classify individuals? [Chapter 6 (Class membership)](class-membership.qmd) takes up this last question.
 
 With just 50 people, changes in the assumptions about participant variation can change how many classes appear useful.
 
+### Three model families {#variants-of-this-model-1}
+
+Compare three ways to represent variation within a class.
+
+**Latent class growth analysis (LCGA).** Everyone in the same class has the same underlying intercept and slope. Observed scores still fluctuate around the trajectory.
+
+**Growth mixture model with a random intercept (GMM-1).** Participants within a class can have different intercepts, with a common within-class slope.
+
+**Growth mixture model with a random intercept and slope (GMM-2).** Participants can differ in both intercept and slope. The `nwg = TRUE` option scales the reference random-effect covariance matrix by a class-specific factor.
+
+Classes and random effects can each account for variation between people. A family that disallows random slopes may use extra classes to describe the same data.
+
 ### A growth curve within each class {#growth-mixture-multilevel-model-mixed-effects-model-equations}
 
-The growth mixture linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each class. Within each class, the level-1 model is similar to the linear growth model in [Chapter 1 (Weekly growth)](growth.qmd#multilevel-model-mixed-effects-model-equations), but with an additional class-specific designation given by the superscript (k). The level-1 model is specified as:
-
-Level 1:
+Let $i$ index weeks, $j$ participants, and $k$ the unobserved class. The full random-intercept and random-slope model (GMM-2) gives each participant a straight-line trajectory. $T_{ij}$ runs from 0 in the first week to 1 in the last.
 
 $$
 Y_{ij}^{(k)}=\beta_{0j}^{(k)}+\beta_{1j}^{(k)}T_{ij}^{(k)}+\epsilon_{ij}^{(k)}
@@ -60,230 +60,111 @@ Coefficients $\mu_{0j}^{(k)}$ and $\mu_{1j}^{(k)}$ capture the (assumed-to-be) r
 
 $$
 Var\left(\begin{array}{c}\mu_{0j}^{(k)}\\\mu_{1j}^{(k)}\end{array}\right)=
-\left(\begin{array}{cc}\tau_{00}^{(k)} & \tau_{01}^{(k)}\\\tau_{10}^{(k)} & \tau_{11}^{(k)}\end{array}\right)=\mathbf{T}
+\left(\begin{array}{cc}\tau_{00}^{(k)} & \tau_{01}^{(k)}\\\tau_{10}^{(k)} & \tau_{11}^{(k)}\end{array}\right)=\mathbf{T}_{k}
 $$
 
-The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
+The diagonal entries give the intercept and slope variances. For the multiclass fits with `nwg = TRUE`, $\mathbf{T}_{k}=a_k^2\mathbf{T}_{K}$, with $a_K=1$ for the final, reference class. Both variances and their covariance share this multiplier. In GMM-1, only the random intercept remains. In LCGA, both random effects are zero.
 
 #### Serial dependence {#growth-mixture-mixed-effects-model-interpretation-within-person-random-effects}
 
-The observation can depart from its class and participant trajectory. The `hlme()` fits add an autoregressive stochastic process and an independent measurement-error term.
+Even after accounting for a person’s trajectory, deviations in nearby weeks may be related. We fit each candidate twice. One version assumes independent residuals around the trajectory. The other adds a serial process to independent measurement error. Within a participant, the covariance between residuals at weeks $w$ and $v$ is
 
-The serial process and the independent error are shared across classes in these fits. This specification differs from a single AR(1) residual in `nlme`. [hlme documentation](https://cecileproust-lima.github.io/lcmm/reference/hlme.html)
+$$
+\operatorname{Cov}(\epsilon_w,\epsilon_v)
+=\sigma_a^2\rho^{|w-v|}+\sigma_e^2\mathbf{1}_{w=v}.
+$$
 
-### Three model families {#variants-of-this-model-1}
-
-Compare three ways to represent variation within a class.
-
-**LCGA.** Everyone in the same class has the same underlying intercept and slope. Observed scores still fluctuate around the trajectory.
-
-**GMM-1.** Participants within a class can have different intercepts, with a common within-class slope.
-
-**GMM-2.** Participants can differ in both intercept and slope. The `nwg = TRUE` option scales the reference random-effect covariance matrix by a class-specific factor.
-
-Classes and random effects can each account for variation between people. A family that disallows random slopes may use extra classes to describe the same data.
+Here $\rho$ is the one-week correlation of the serial process, $\sigma_a$ is its standard deviation, and $\sigma_e$ is the measurement-error standard deviation. The lag uses actual weeks. For this exponential-decay model, $0<\rho<1$. When $\sigma_a$ is close to zero, the data carry little information about $\rho$.
 
 ### Choosing the number of classes {#number-of-classes}
 
-Fit one through four classes in each family. Check convergence first, then compare BIC, class sizes, and how precisely people can be assigned. Entropy describes classification certainty.
+Fit one through four classes in each family. Check convergence first, then compare BIC, class sizes, and how precisely people can be assigned. [Chapter 6 (Class membership)](class-membership.qmd) uses the fitted probabilities to examine how much uncertainty remains for each participant.
 
 ## Fit the candidate models {#intimacy-treatment-example-1}
 
-To run a model yourself, download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`. Inspect the saved results here, or run a family separately from the project directory.
-
-Each multiclass grid search tries 100 starting values, keeps the most promising initial fit, then continues optimization from that fit. The one-class model initializes the search. [Grid search documentation](https://cecileproust-lima.github.io/lcmm/reference/gridsearch.html)
-
-Inspect the comparison across families after the optional fitting details below.
+Download the [model comparison (CSV)](data/mixture-comparison.csv){download="mixture-comparison.csv"} and save it in `data/`. The table contains both residual specifications for every combination of family and class count. Lower BIC indicates a better balance between fit and the number of parameters estimated from these 50 participants.
 
 ```{r}
 library(tidyverse)
-time <- read_csv("data/weekly-intimacy.csv", show_col_types = FALSE)
+library(gt)
+
+candidates <- read_csv("data/mixture-comparison.csv", show_col_types = FALSE)
+
+family_table <- function(name) {
+  candidates |>
+    filter(family == name, converged) |>
+    select(Classes = classes, residual, BIC) |>
+    pivot_wider(names_from = residual, values_from = BIC) |>
+    arrange(Classes) |>
+    gt() |>
+    fmt_number(columns = c(Independent, `Serial + error`), decimals = 2)
+}
 ```
 
-Load the packages for this example.
+<details><summary>Refit the models in R</summary>
 
-```{r}
-#| results: 'hide'
-library(lcmm)
-```
+Download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} into `data/` and the [mixture-model fitting function](models/fit-mixture.R){download="fit-mixture.R"} into `models/`. Each of the three family scripts below calls that function for one through four classes. In the full project, `just fit-mixtures` runs the families and saves the results used in both chapters.
 
-**Inspect the weekly data**
+For each multiclass model, the function screens 100 starting trajectories for independent residuals. For the serial version, it distributes 100 starts across five possible one-week correlations, re-estimates the remaining parameters, then refines the correlation near the best fit. It optimizes several promising starts to completion to check whether they reach the same likelihood. The comparison counts the correlation as an estimated parameter because the data were used to choose it.
 
-```{r}
-slice_head(time, n = 20)
-```
+</details>
 
 ### Latent class growth analysis {#run-latent-class-growth-analysis-lcga-with-ar1-errors}
 
-*set the seed for random number generator, so results can be reproduced:*
+All participants assigned to a class share its underlying intercept and slope. Compare the two BIC columns. A model can use additional classes to account for variation that another model captures through correlations across weeks. [Download the LCGA script](models/lcga.R){download="lcga.R"}.
 
 ```{r}
-set.seed(2002)
+family_table("LCGA")
 ```
 
-The subject identifier is `id` and the time predictor is `time01`. Omitting participant random effects gives one fixed trajectory in each class.
-
-<details><summary>Fitting commands and saved model summaries</summary>
-
-```{r}
-#| label: fit-lcga1
-#| reference: cell-20-1
-```
-
-```{r}
-#| label: fit-lcga2
-#| reference: cell-20-2
-```
-
-```{r}
-#| label: fit-lcga3
-#| reference: cell-20-3
-```
-
-```{r}
-#| label: fit-lcga4
-#| reference: cell-20-4
-```
-
-</details>
-
-The summary of `lcga2` reports the two class-specific intercepts and slopes.
-
-Compare the number of parameters, maximized log likelihood, BIC, and assigned class sizes.
-
-Compare the fits within this family.
-
-```{r}
-#| reference: cell-21-1
-summarytable(lcga1, lcga2, lcga3, lcga4)
-```
-
-Two classes have the lowest BIC among these LCGA fits.
+The two-class serial fit reaches the upper end of the correlation profile (one-week correlation 0.9999). A deviation lasting almost the entire study behaves much like a person-specific starting level. This helps explain why allowing a random intercept in the next family matters.
 
 ### Random intercepts within classes {#run-growth-mixture-model-with-only-a-random-intercept-gmm-1-with-ar1-errors}
 
-To estimate GMMs with only a random intercept using *lcmm*, the LCGA code can be adjusted as follows:
-
-<details><summary>Fitting commands and saved model summaries</summary>
+Allow participants in the same class to start at different intimacy levels. They still share the same class slope. [Download the random-intercept script](models/gmm-intercept.R){download="gmm-intercept.R"}.
 
 ```{r}
-#| label: fit-gmm1-1
-#| reference: cell-22-1
+family_table("GMM-1")
 ```
-
-```{r}
-#| label: fit-gmm1-2
-#| reference: cell-22-2
-```
-
-```{r}
-#| label: fit-gmm1-3
-#| reference: cell-22-3
-```
-
-```{r}
-#| label: fit-gmm1-4
-#| reference: cell-22-4
-```
-
-</details>
-
-`random = ~ 1` adds a participant-specific intercept. The fitted proportional scale allows intercept variability to differ by class.
-
-Compare the fits within this family.
-
-```{r}
-#| reference: cell-23-1
-summarytable(gmm1_1, gmm1_2, gmm1_3, gmm1_4)
-```
-
-Two classes have the lowest BIC within the random-intercept family.
 
 ### Random intercepts and slopes within classes {#run-growth-mixture-model-with-both-random-intercept-and-slope-gmm-2-with-ar1-errors}
 
-To run a GMM-2 with both random intercepts and slopes, the GMM-1 code can be adjusted as follows:
-
-<details><summary>Fitting commands and saved model summaries</summary>
+Now allow participants in the same class to differ in both their starting levels and their changes over the study. A one-class model in this family can already describe substantial variation in individual slopes. [Download the random-intercept and random-slope script](models/gmm-slope.R){download="gmm-slope.R"}.
 
 ```{r}
-#| label: fit-gmm2-1
-#| reference: cell-24-1
+family_table("GMM-2")
 ```
-
-```{r}
-#| label: fit-gmm2-2
-#| reference: cell-24-2
-```
-
-```{r}
-#| label: fit-gmm2-3
-#| reference: cell-24-3
-```
-
-```{r}
-#| label: fit-gmm2-4
-#| reference: cell-24-4
-```
-
-</details>
-
-`random = ~ 1 + time01` adds a participant-specific slope and its covariance with the intercept.
-
-Compare the fits within this family.
-
-```{r}
-#| reference: cell-25-1
-summarytable(gmm2_1, gmm2_2, gmm2_3, gmm2_4)
-```
-
-Within the random-intercept/random-slope family, one class has the lowest BIC. The four-class fit reached its iteration limit (convergence code 2). Exclude it from model ranking.
-
-With `nwg = TRUE` the classes share the shape of the covariance matrix. Each additional class has one scale parameter.
 
 ## Compare the candidate models {#compare-models-1}
 
 ### Convergence and information criteria {#fit-statistics}
 
-We now report the further details of the fit statistics for each type of model with 1 to 4 classes each.
+Compare the strongest candidate in each family. Check how many participants were assigned to the smallest class and whether the best likelihood recurred across starts. For multiclass models, `repeats` in the downloadable table counts how many of five batches reached the best log likelihood within 0.01. For serial fits, this check uses the best initial grid point. A one-class model has no class assignments to initialize.
 
 ```{r}
-#| reference: cell-26-1
-summarytable(
-  lcga1, lcga2, lcga3, lcga4,
-  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
-            "entropy", "ICL", "ICL1", "ICL2", "%class")
-)
+best_by_family <- candidates |>
+  filter(converged) |>
+  slice_min(BIC, n = 1, with_ties = FALSE, by = family) |>
+  arrange(BIC)
+
+best_by_family |>
+  select(Family = family, Classes = classes, Residuals = residual,
+         BIC, `Smallest class` = smallest_class) |>
+  gt() |>
+  fmt_number(columns = BIC, decimals = 2)
 ```
 
-```{r}
-#| reference: cell-26-2
-summarytable(
-  gmm1_1, gmm1_2, gmm1_3, gmm1_4,
-  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
-            "entropy", "ICL", "ICL1", "ICL2", "%class")
-)
-```
+To see what the serial process adds in the random-intercept and random-slope family, hold the number of classes fixed. With one class, the log likelihood rounds to −1417.54 under either residual specification. With two classes, it rounds to −1413.41 under either specification. In each comparison the estimated serial variation is so small that the data give little information about its decay rate.
 
-```{r}
-#| reference: cell-26-3
-summarytable(
-  gmm2_1, gmm2_2, gmm2_3, gmm2_4,
-  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
-            "entropy", "ICL", "ICL1", "ICL2", "%class")
-)
-```
+The lowest BIC is `r sprintf("%.2f", best_by_family$BIC[1])` for one class with random intercepts and slopes and independent residuals. The best random-intercept model has two classes and a BIC only `r sprintf("%.2f", best_by_family$BIC[best_by_family$family == "GMM-1"] - best_by_family$BIC[1])` points higher. With 50 people, the distinction between discrete classes and continuous differences in slopes depends on the assumptions about variation within classes.
 
-Among the converged fits, the lowest BIC is 2861.46 for the two-class LCGA. Within GMM-1, two classes also have the lowest BIC (2868.57). Within GMM-2, one class (2865.37) has lower BIC than two (2872.16).
+**Try it.** Once individual slopes can vary, how much support is there for a second class?
 
-**Try it.** Does the lowest BIC support adding a second class once individual slopes can vary?
+<details class="check-answer"><summary>Check your answer</summary>
 
-<details><summary>Check your answer</summary>
-
-Within GMM-2 it favors one class. [Chapter 6 (Class membership)](class-membership.qmd) uses its two-class fit to teach interpretation and classification uncertainty.
+Compare the one- and two-class rows in the GMM-2 table. The one-class model has the lower BIC under either residual specification. [Chapter 6 (Class membership)](class-membership.qmd) uses the two-class fit with a serial residual process to ask how confidently we could assign participants to classes if we assumed there were two.
 
 </details>
-
-Continue to [Chapter 6 (Class membership)](class-membership.qmd).
 
 ## References {#references}
 

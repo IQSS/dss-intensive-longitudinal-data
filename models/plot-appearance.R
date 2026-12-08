@@ -1,4 +1,4 @@
-# Shared colours keep observations, fitted trajectories, and class labels
+# Shared colors keep observations, fitted trajectories, and class labels
 # recognizable when a reader switches the DSS site's appearance.
 plot_palettes <- list(
   light = list(
@@ -19,8 +19,11 @@ workshop_theme <- function(pal, base_size = 11) {
     accent = pal$fitted
   ) +
     ggplot2::theme(
-      plot.background = ggplot2::element_rect(fill = pal$paper, colour = NA),
-      panel.grid.major = ggplot2::element_line(colour = pal$grid),
+      axis.title = ggplot2::element_text(size = base_size + 3),
+      axis.text = ggplot2::element_text(size = base_size + 1.5),
+      strip.text = ggplot2::element_text(size = base_size + 2),
+      plot.background = ggplot2::element_rect(fill = pal$paper, color = NA),
+      panel.grid.major = ggplot2::element_line(color = pal$grid),
       panel.grid.minor = ggplot2::element_blank()
     )
 }

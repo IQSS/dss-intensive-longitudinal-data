@@ -1,17 +1,16 @@
 library(targets)
-
-# Mention the input as a dependency so a revised CSV invalidates all three fits.
-fit_family <- function(script, input) {
-  stopifnot(file.exists(input))
-  source(script, local = TRUE)$value
-}
-
+source("models/fit-mixture.R")
+source("scripts/check-mixture-fit.R")
+source("scripts/export-mixtures.R")
 list(
-  tar_target(weekly_scores, "data/weekly-intimacy.csv", format = "file"),
-  tar_target(lcga_script, "models/lcga.R", format = "file"),
-  tar_target(intercept_script, "models/gmm-intercept.R", format = "file"),
-  tar_target(slope_script, "models/gmm-slope.R", format = "file"),
-  tar_target(lcga, fit_family(lcga_script, weekly_scores)),
-  tar_target(gmm_intercept, fit_family(intercept_script, weekly_scores)),
-  tar_target(gmm_slope, fit_family(slope_script, weekly_scores))
+  tar_target(weekly_file, "data/weekly-intimacy.csv", format = "file"),
+  tar_target(weekly, read.csv(weekly_file)),
+  tar_target(candidate, split(expand.grid(
+    family = c("LCGA", "GMM-1", "GMM-2"), classes = 1:4,
+    stringsAsFactors = FALSE
+  ), seq_len(12)), iteration = "list"),
+  tar_target(fits, fit_mixture(weekly, candidate$family, candidate$classes,
+                              workers = as.integer(Sys.getenv("ILD_WORKERS", "4"))),
+             pattern = map(candidate), iteration = "list"),
+  tar_target(workshop_results, export_mixtures(fits, weekly), format = "file")
 )

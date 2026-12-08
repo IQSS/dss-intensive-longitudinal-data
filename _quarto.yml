@@ -28,6 +28,8 @@ project:
 
 website:
   title: "Intensive Longitudinal Data Analysis"
+  site-url: https://iqss.github.io/dss-intensive-longitudinal-data/
+  repo-url: https://github.com/IQSS/dss-intensive-longitudinal-data
   page-navigation: true
   repo-actions: []
   sidebar:

@@ -32,7 +32,7 @@ bgs_height
 slice_head(bgs_height, n = 10)
 ```
 
-Of 747 scheduled visits for 83 children, 581 have an observed height. Age is measured at uneven intervals. The fitted model uses observed heights; `na.exclude` preserves alignment when returning residuals. Inspect the missing visits in [Chapter 3 (Residuals and timing)](residuals.qmd).
+Of 747 scheduled visits for 83 children, 581 have an observed height. Age is measured at uneven intervals. The model uses the observed heights. If attendance depends on a child’s unobserved height even after accounting for their age, sex, and available measurements, the fitted curve may misrepresent growth. In R, `na.exclude` keeps returned residuals aligned with the original rows. Inspect the missing visits in [Chapter 3 (Residuals and timing)](residuals.qmd).
 
 **Panel plots for boys**
 
@@ -46,7 +46,7 @@ draw_figure(function(pal) {
   bgs_height |>
     filter(girl == 0) |>
     ggplot(aes(age, hght)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
       facet_wrap(vars(id), ncol = 7, labeller = label_both) +
       coord_cartesian(ylim = c(49, 110)) +
@@ -69,7 +69,7 @@ draw_figure(function(pal) {
   bgs_height |>
     filter(girl == 1) |>
     ggplot(aes(age, hght)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
       facet_wrap(vars(id), ncol = 7, labeller = label_both) +
       coord_cartesian(ylim = c(49, 110)) +
@@ -82,7 +82,8 @@ Both sets of panels suggest curvature. Use the model to compare growth rates at 
 
 ## A quadratic model for height {#multilevel-model-mixed-effects-model-equations-1}
 
-Multilevel model equations are as follows:
+Let $W_j$ be 0 for boys and 1 for girls. Time is age in years centered at 18 months.
+
 Level 1:
 
 $$
@@ -123,7 +124,7 @@ $$
 
 The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
 
-Within-person random effects remain the same as those of the basic linear growth model.
+The residuals follow an AR(1) model in visit order. One lag means the next observed visit for that child. The time between visits can vary.
 
 ## Fit the quadratic model {#run-linear-growth-model-with-ar1-errors-1}
 
@@ -193,9 +194,13 @@ draw_figure(function(pal) {
   height_fit |>
     filter(girl == 0) |>
     ggplot(aes(age, hght)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       facet_wrap(vars(id), ncol = 7, labeller = label_both) +
       coord_cartesian(ylim = c(49, 110)) +
       labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
@@ -215,9 +220,13 @@ draw_figure(function(pal) {
   height_fit |>
     filter(girl == 1) |>
     ggplot(aes(age, hght)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       facet_wrap(vars(id), ncol = 7, labeller = label_both) +
       coord_cartesian(ylim = c(49, 110)) +
       labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
@@ -235,11 +244,15 @@ draw_figure(function(pal) {
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   ggplot(height_fit, aes(age, hght, group = id)) +
-    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      aes(y = .fitted),
+      color = pal$participant,
+      linewidth = 0.45
+    ) +
     geom_line(
       data = distinct(height_fit, sex, age, .fixed),
       aes(y = .fixed, group = sex),
-      colour = pal$fitted, linewidth = 1.1
+      color = pal$fitted, linewidth = 1.1
     ) +
     facet_wrap(vars(sex)) +
     coord_cartesian(ylim = c(49, 110)) +
@@ -305,7 +318,7 @@ height_coefs |>
   )
 ```
 
-**Spaghetti plots for selected IDs of boys and girls after multilevel model**
+The percentiles describe curvature within each sex. In these four selected examples, look for the child whose curve bends downward most sharply and compare how much their rate of growth slows with age.
 
 ```{r}
 #| label: selected-quadratic
@@ -318,11 +331,15 @@ draw_figure(function(pal) {
     filter(id %in% c(35, 22, 8, 54)) |>
     ggplot(aes(age, hght, group = id)) +
       geom_point(alpha = 0.35, size = 1) +
-      geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$participant,
+        linewidth = 0.45
+      ) +
       geom_line(
         data = distinct(height_fit, sex, age, .fixed),
         aes(y = .fixed, group = sex),
-        colour = pal$fitted, linewidth = 1.1
+        color = pal$fitted, linewidth = 1.1
       ) +
       facet_wrap(vars(sex)) +
       coord_cartesian(ylim = c(49, 110)) +
@@ -342,6 +359,8 @@ tibble(age = sort(unique(bgs_height$age))) |>
   mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) |>
   knitr::kable(col.names = c("Visit (months)", "First period", "Second period"))
 ```
+
+At 18 months the table shows 12 months in the first period and 6 in the second. One month later the first predictor is still 12 and the second is 7. Only the later slope contributes to that month’s predicted height gain.
 
 In an alternative linear-spline coding, the first predictor continues past the knot and the second coefficient measures the change in slope. The fitted example uses the capped first predictor and adds its square.
 
@@ -394,7 +413,7 @@ $$
 
 The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
 
-Within-person random effects remain the same as those of the basic linear growth model.
+The residuals follow an AR(1) model in visit order. One lag means the next observed visit for that child. The time between visits can vary.
 
 ### Fit the piecewise curve {#child-height-growth-example-1}
 <span id="segment-the-time-trend-into-different-pieces"></span>
@@ -431,7 +450,7 @@ bgs_height |>
 piecewise_fit
 ```
 
-The boys’ estimated rate is about $2.97 - 0.16\,\mathrm{age1}$ cm/month in the first period and 0.87 cm/month in the second.
+The boys’ estimated rate is about $2.97 - 0.16\,\mathrm{age1}$ cm/month in the first period and 0.87 cm/month in the second. The later rate is about 10.4 cm/year, which puts it on the same scale as the quadratic model’s growth rates.
 
 The estimated girls-minus-boys rate difference changes with age. It is about +0.28 cm/month at three months and −0.16 just before 12 months. After the knot, the fitted rate for girls is lower.
 
@@ -450,11 +469,15 @@ draw_figure(function(pal) {
   piecewise_fit |>
     filter(girl == 0) |>
     ggplot(aes(age, hght)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       geom_vline(
-        xintercept = 12, linetype = "dashed", colour = pal$highlight
+        xintercept = 12, linetype = "dashed", color = pal$highlight
       ) +
       facet_wrap(vars(id), ncol = 7, labeller = label_both) +
       coord_cartesian(ylim = c(49, 110)) +
@@ -475,11 +498,15 @@ draw_figure(function(pal) {
   piecewise_fit |>
     filter(girl == 1) |>
     ggplot(aes(age, hght)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       geom_vline(
-        xintercept = 12, linetype = "dashed", colour = pal$highlight
+        xintercept = 12, linetype = "dashed", color = pal$highlight
       ) +
       facet_wrap(vars(id), ncol = 7, labeller = label_both) +
       coord_cartesian(ylim = c(49, 110)) +
@@ -498,14 +525,18 @@ draw_figure(function(pal) {
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   ggplot(piecewise_fit, aes(age, hght, group = id)) +
-    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      aes(y = .fitted),
+      color = pal$participant,
+      linewidth = 0.45
+    ) +
     geom_line(
       data = distinct(piecewise_fit, sex, age, .fixed),
       aes(y = .fixed, group = sex),
-      colour = pal$fitted, linewidth = 1.1
+      color = pal$fitted, linewidth = 1.1
     ) +
     geom_vline(
-      xintercept = 12, linetype = "dashed", colour = pal$highlight
+      xintercept = 12, linetype = "dashed", color = pal$highlight
     ) +
     facet_wrap(vars(sex)) +
     coord_cartesian(ylim = c(49, 110)) +

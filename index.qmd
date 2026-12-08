@@ -1,8 +1,10 @@
 ---
 title: "Intensive Longitudinal Data Analysis"
+author: "Jinjie Liu"
+date: "2026-12-08"
 ---
 
-Longitudinal data let us ask three related questions about change. How does a person’s outcome change over time? Do people or groups follow different patterns of change? Does a person’s outcome change more in some situations than in others?
+In an intensive longitudinal study, each person is measured frequently enough to follow changes over short intervals. The repeated measurements let us ask three related questions about change. How does a person’s outcome change over time? Do people or groups follow different patterns of change? On average, how does a person’s outcome differ across situations they experience?
 
 To answer these questions, we use multilevel models. In Part I, we examine how intimacy changes from week to week in a simulated couples-therapy trial and how children’s growth rates vary with age. In Part II, we return to the weekly intimacy scores to compare couples assigned to therapy with those on a waiting list and look for distinct patterns of change. In Part III, we use nightly diaries to ask whether people feel less close to their partners on days with conflict than on days without it.
 
@@ -10,7 +12,7 @@ To answer these questions, we use multilevel models. In Part I, we examine how i
 
 ## Start the workshop
 
-Familiarity with linear regression, interactions, and running an R script is helpful. For a first session, work through [Chapter 1 (Weekly growth)](growth.qmd) and then [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd). Each chapter starts with the data and R packages it needs. Run its code in order in a fresh session. The Stata appendices demonstrate the same two core examples.
+Familiarity with linear regression, interactions, and running an R script is helpful. For a first session, start at the beginning of each of these chapters. In [Chapter 1 (Weekly growth)](growth.qmd#pooled-weekly-scores), stop after comparing the pooled and mixed-model intervals for the difference in change. In [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd#daily-conflict-contrast), stop after comparing conflict and no-conflict days. These links mark the stopping points. Each chapter links to the files it uses. Run its code in order in a fresh session. The Stata appendices demonstrate the same two core examples.
 
 Use [Setup and downloads](setup.qmd) to get the data and scripts for your chapter. Start with one participant’s observations, then compare the fitted group and participant predictions. Use the **Try it** prompts to check your interpretation.
 

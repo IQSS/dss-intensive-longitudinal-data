@@ -4,15 +4,30 @@ title: "Setup and downloads"
 
 ## Set up your project folder
 
-If you’re working through individual chapters, create a workshop folder with two subfolders, `data/` for the datasets and saved model results and `models/` for the R scripts. The tables below show which files each chapter uses. You can also download each file from the chapter itself. If you download a ZIP, copy the extracted files into the matching `data/` or `models/` folder.
+If you’re working through individual chapters, create a workshop folder with two subfolders, `data/` for the datasets and saved model results and `models/` for the R scripts. The tables below show which files each chapter uses. You can also download each file from the chapter itself. Each ZIP contains its own `data/` or `models/` folder. Extract its contents into the workshop folder so the files land alongside the other data or scripts.
 
-Set the workshop folder as your working directory in R or Stata. If you already have the full tutorial project, use its top-level folder as your working directory. It already contains the files.
+Set the workshop folder as your working directory in R or Stata. If you already have the full tutorial project, use its top-level folder as your working directory. It already contains the files. To check your location in R after downloading the Chapter 1 files, run the following in the console. Both values should be `TRUE`.
+
+```r
+file.exists("data/weekly-intimacy.csv", "models/plot-appearance.R")
+```
+
+If either value is `FALSE`, run `getwd()` to see which folder R is using, then check the corresponding file path.
 
 ## Install the R packages
 
 If you have the full tutorial project, run `renv::restore()` in the R console to install the package versions used in the workshop.
 
-If you’re running an individual chapter in R, look for package names in the chapter and its scripts. For example, `library(tidyverse)` uses the tidyverse package, and `gt::gt()` uses the gt package. To install them, type `install.packages(c("tidyverse", "gt"))` in the R console. Install the packages your chapter uses once, then run the code in order in a fresh R session. If you’re using Stata, skip this step.
+For the first session (Chapters 1 and 7), run this command once in the R console. It includes the packages used by the plotting functions and the optional parallel example.
+
+```r
+install.packages(c(
+  "tidyverse", "nlme", "broom", "broom.mixed", "marginaleffects",
+  "gt", "knitr", "lmtest", "future", "furrr"
+))
+```
+
+For Chapters 2–4 and 8, the same installation also covers the examples. Chapter 5’s saved tables use `tidyverse` and `gt`. Its optional fitting scripts also use `lcmm`. For Chapter 6, add `gridExtra` and `lcmm` to the first-session packages. In Stata, go straight to the example data.
 
 ## Example data
 
@@ -29,17 +44,18 @@ Save these CSV files in `data/`.
 | [Participant assignments to groups with a shared condition](data/cfs_2.csv){download="cfs_2.csv"} | Chapter 8 and Stata Appendix B, second design |
 | [Condition assigned to each group](data/dt.csv){download="dt.csv"} | Chapter 8, second design |
 
-## Saved results for Chapter 6
+## Saved model results {#saved-results-for-chapter-6}
 
-Save these files in `data/` to explore class membership and check model fit without having to fit the models yourself.
+Save these files in `data/`. Chapter 5 uses the comparison table. Chapter 6 uses the probabilities, model, and diagnostics to explore class membership and check model fit.
 
-[Download all Chapter 6 results (ZIP)](downloads/chapter-6-results.zip){download="chapter-6-results.zip"}
+[Download all saved model results (ZIP)](downloads/chapter-6-results.zip){download="chapter-6-results.zip"}
 
 | Download | What it contains |
 |---|---|
+| [Candidate model comparison (CSV)](data/mixture-comparison.csv){download="mixture-comparison.csv"} | Fit statistics for all three model families in Chapter 5 |
 | [Two-class probabilities (CSV)](data/mixture-classes-2.csv){download="mixture-classes-2.csv"} | Each participant’s probability of belonging to each of two classes |
 | [Three-class probabilities (CSV)](data/mixture-classes-3.csv){download="mixture-classes-3.csv"} | Each participant’s probability of belonging to each of three classes |
-| [Two-class model fit (RDS)](data/mixture-two-class.rds){download="mixture-two-class.rds"} | The fitted R model used to calculate the estimates table |
+| [Two-class model fit (RDS)](data/mixture-two-class.rds){download="mixture-two-class.rds"} | The fitted Chapter 6 model with serially correlated deviations and independent measurement error |
 | [Two-class model diagnostics (CSV)](data/mixture-diagnostics.csv){download="mixture-diagnostics.csv"} | Predictions and residuals for each weekly observation |
 
 ## R scripts
@@ -52,6 +68,7 @@ Save these files in `models/`. The three scripts for Chapter 5 are optional if y
 |---|---|
 | [Plot appearance function](models/plot-appearance.R){download="plot-appearance.R"} | Chapters 1–4 and 6–8 |
 | [Known-group model estimates](models/group-estimates.R){download="group-estimates.R"} | Chapter 4 |
+| [Mixture-model fitting function](models/fit-mixture.R){download="fit-mixture.R"} | Chapter 5, required by all three optional fitting scripts |
 | [Fit the latent class growth models](models/lcga.R){download="lcga.R"} | Chapter 5 |
 | [Fit the random-intercept mixture models](models/gmm-intercept.R){download="gmm-intercept.R"} | Chapter 5 |
 | [Fit the random-intercept and random-slope mixture models](models/gmm-slope.R){download="gmm-slope.R"} | Chapter 5 |

@@ -10,12 +10,12 @@ conflict_profiles <- function(model, people, usual_conflict) {
       individual = as.numeric(predict(model, newdata = grid)),
       population = as.numeric(predict(model, newdata = grid, level = 0))
     ) |>
-    select(id, quality, conflict, individual, population) |>
+    select(id, category, conflict, individual, population) |>
     pivot_wider(
       names_from = conflict, values_from = c(individual, population)
     ) |>
     transmute(
-      id, quality,
+      id, category,
       intercept = individual_0, slope = individual_1 - individual_0,
       fixed_intercept = population_0,
       fixed_slope = population_1 - population_0
@@ -29,20 +29,20 @@ diary_predictions <- function(diary, profiles) {
     mutate(
       predicted = intercept + slope * conflict,
       typical = fixed_intercept + fixed_slope * conflict,
-      quality = factor(quality, levels = 0:1, labels = c("Low", "High")),
-      panel = fct_reorder(sprintf("ID %s: %.2f", id, slope), slope)
+      category = factor(category, levels = 0:1, labels = c("Low", "High")),
+      panel = fct_reorder(sprintf("ID %s\n%.2f", id, slope), slope)
     ) |>
-    arrange(quality, slope, id, conflict)
+    arrange(category, slope, id, conflict)
 }
 
 # ---- diary-plot-functions
 plot_conflict_panels <- function(rows, columns = 6, pal = plot_palettes$light) {
   ggplot(rows, aes(conflict, intimacy)) +
-    geom_point(colour = pal$participant, alpha = 0.45, size = 1) +
+    geom_point(color = pal$participant, alpha = 0.45, size = 1) +
     geom_line(
       data = distinct(rows, panel, conflict, predicted),
       aes(y = predicted, group = panel),
-      colour = pal$fitted, linewidth = 0.75
+      color = pal$fitted, linewidth = 0.75
     ) +
     facet_wrap(vars(panel), ncol = columns) +
     scale_x_continuous(breaks = 0:1) +
@@ -52,21 +52,24 @@ plot_conflict_panels <- function(rows, columns = 6, pal = plot_palettes$light) {
 }
 
 plot_conflict_lines <- function(rows, show_observations = FALSE,
-                                pal = plot_palettes$light) {
-  individual_lines <- distinct(rows, id, quality, conflict, predicted)
-  population_lines <- distinct(rows, quality, conflict, typical)
+                                pal = plot_palettes$light,
+                                group_label = "Relationship quality") {
+  individual_lines <- distinct(rows, id, category, conflict, predicted)
+  population_lines <- distinct(rows, category, conflict, typical)
   ggplot(rows, aes(conflict, intimacy)) +
     (if (show_observations)
-      geom_point(colour = pal$participant, size = 1, alpha = 0.35)) +
+      geom_point(color = pal$participant, size = 1, alpha = 0.35)) +
     geom_line(
       data = individual_lines, aes(y = predicted, group = id),
-      colour = pal$participant, linewidth = 0.5
+      color = pal$participant, linewidth = 0.5
     ) +
     geom_line(
-      data = population_lines, aes(y = typical, group = quality),
-      colour = pal$fitted, linewidth = 1.2
+      data = population_lines, aes(y = typical, group = category),
+      color = pal$fitted, linewidth = 1.2
     ) +
-    facet_wrap(vars(quality), labeller = label_both) +
+    facet_wrap(vars(category), labeller = labeller(
+      category = function(x) paste(group_label, x, sep = ": ")
+    )) +
     scale_x_continuous(breaks = 0:1) +
     labs(x = "Conflict today (0 = no, 1 = yes)", y = "Intimacy") +
     workshop_theme(pal)

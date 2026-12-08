@@ -18,14 +18,14 @@ bgs_height
 
 ```{r}
 bgs_height |>
-  summarise(scheduled = n(), observed = sum(!is.na(hght)), .by = age) |>
+  summarize(scheduled = n(), observed = sum(!is.na(hght)), .by = age) |>
   arrange(age) |>
   knitr::kable()
 ```
 
 **Try it.** A child attended the 12- and 18-month visits but missed the 15-month visit. What does one step mean in an AR(1) model indexed by retained observations?
 
-<details><summary>Check your answer</summary>
+<details class="check-answer"><summary>Check your answer</summary>
 
 Those two measurements are adjacent in the fitted series even though six months elapsed. An elapsed-time model would treat six months as a longer separation.
 
@@ -51,18 +51,21 @@ draw_figure(function(pal) {
   nlme::ACF(pwmodel, resType = "normalized", maxLag = 5) |>
     as_tibble() |>
     ggplot(aes(lag, ACF)) +
-      geom_hline(yintercept = 0, colour = pal$participant) +
+      geom_hline(yintercept = 0, color = pal$participant) +
       geom_point(size = 2) +
-      labs(x = "Lag in retained visits", y = "Residual autocorrelation") +
+      labs(
+        x = "Lag in retained visits",
+        y = "Residual autocorrelation"
+      ) +
       workshop_theme(pal)
 })
 ```
 
-Lag zero always equals one. Inspect the remaining lags for a systematic pattern. Persistent autocorrelation would motivate revisiting the time scale or the mean curve before adding more variance parameters.
+Lag zero compares each residual with itself and equals one. The next three points fall below zero. The largest departure, about −0.27 at lag two, means that a positive residual tends to be followed two observed visits later by a negative one, and vice versa. Two visits can span different numbers of months for different children. Some pattern remains after fitting the curve and adjusting for visit-order correlation. That gives us a reason to revisit the time scale or the shape of the curve.
 
 ## Separate between-child and within-child variation {#drop-the-correlation-between-time-piece-1-and-2}
 
-Sometimes you might want to fit a model with a correlation between the random intercept and time piece 1, but no correlation between time piece 2 and the other effects. This would change the level 2 variance-covariance from above to this:
+In the [Chapter 2 (Height and age)](height-growth.qmd#mixed-effects-model-interpretation-between-person-random-effects-and-within-person-random-effects-1) model, a child’s growth rate after 12 months can covary with their intercept, early slope, and early curvature. Suppose the later slope varies independently of those three effects. The zeros in the last row and column show that assumption. The early effects can still covary with one another.
 
 $$
 Var\left(\begin{array}{c}\mu_{0j}\\\mu_{1j}\\\mu_{2j}\\\mu_{3j}\end{array}\right)=
@@ -71,7 +74,7 @@ $$
 
 The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
 
-Fit this model in lme:
+Fit the two blocks and inspect which random effects share a block.
 
 ```{r}
 pwmodel_2 <- lme(
@@ -80,7 +83,7 @@ pwmodel_2 <- lme(
   random = list(id = pdBlocked(list(~age1 + I(age1^2), ~0 + age2))),
   correlation = corAR1(), na.action = na.exclude
 )
-summary(pwmodel_2)
+VarCorr(pwmodel_2)
 ```
 
 ## Model correlation between visits {#extension-more-complex-level-1-error-structures}
@@ -95,10 +98,11 @@ Here the lag counts retained observations within a child. With irregular visits,
 
 ### Allow different residual spreads by sex {#heteroscedasticity-at-level-1-in-the-treatment-groups}
 
-Keep the visit correlation structure and estimate separate residual standard deviations for girls and boys.
+For the next three fits, return to the original `pwmodel`, where all four child-level random effects can covary. Keep its mean curve and visit-order correlation. Compare three ways the **residual standard deviation** could vary around a child’s curve: by sex, by age, or by their combination. Each is an alternative to the original common spread.
+
+Start with a separate spread for girls and boys. The fitted `varIdent()` coefficients give ratios of residual standard deviations. Including the reference category makes the denominator visible.
 
 ```{r}
-  # Separate residual spreads by sex.
 pwmodel_3 <- lme(
   hght ~ (age1 + I(age1^2) + age2) * girl,
   data = bgs_height,
@@ -106,15 +110,25 @@ pwmodel_3 <- lme(
   weights = varIdent(form= ~ 1 | girl),
   correlation = corAR1(), na.action=na.exclude
 )
-summary(pwmodel_3)
+residual_ratios <- function(model) {
+  coef(model$modelStruct$varStruct, unconstrained = FALSE, allCoef = TRUE) |>
+    enframe(name = "stratum", value = "sd_ratio")
+}
+
+residual_ratios(pwmodel_3) |>
+  mutate(Sex = if_else(stratum == "1", "Girls", "Boys")) |>
+  select(Sex, `SD ratio` = sd_ratio) |>
+  gt::gt(caption = "Residual spread relative to girls") |>
+  gt::fmt_number(columns = `SD ratio`, decimals = 2)
 ```
+
+Boys’ estimated residual standard deviation is 0.94 times the girls’ estimate. That describes the spread of heights around each child’s fitted curve, measured in centimeters.
 
 ### Allow different spreads by visit {#heterogeneous-ar1}
 
 With `varIdent`, each scheduled age can have its own residual spread after accounting for the growth curve.
 
 ```{r}
-# allow for different level 1 residuals at each time point.
 pwmodel_4 <- lme(
   hght ~ (age1 + I(age1^2) + age2) * girl,
   data = bgs_height,
@@ -123,16 +137,20 @@ pwmodel_4 <- lme(
   correlation = corAR1(), na.action=na.exclude,
   control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim")
 )
-summary(pwmodel_4)
+residual_ratios(pwmodel_4) |>
+  transmute(Months = as.integer(stratum), `SD ratio` = sd_ratio) |>
+  arrange(Months) |>
+  gt::gt(caption = "Residual spread relative to the one-month visit") |>
+  gt::fmt_number(columns = `SD ratio`, decimals = 2)
 ```
+
+With ages considered separately, the estimated residual standard deviation at 36 months is 1.66 times the estimate at one month. Both sexes contribute to each age estimate.
 
 ### Allow different spreads by visit and sex {#heterogeneous-ar1-and-heteroscedasticity-at-level-1-in-the-treatment-groups}
 
 Estimate a different residual standard deviation for each age-by-sex combination. This adds many parameters, so inspect the fitted spreads and the number of observations supporting each one.
 
 ```{r}
-# Allow a different level 1 residual variance at each time point
-  # for girls and boys.
 pwmodel_5 <- lme(
   hght ~ (age1 + I(age1^2) + age2) * girl,
   data = bgs_height,
@@ -141,8 +159,29 @@ pwmodel_5 <- lme(
   correlation = corAR1(), na.action = na.exclude,
   control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim")
 )
-summary(pwmodel_5)
+bgs_height |>
+  summarize(observed = sum(!is.na(hght)), .by = c(age, girl)) ->
+visit_counts
+
+residual_ratios(pwmodel_5) |>
+  separate_wider_delim(stratum, delim = "*", names = c("age", "girl")) |>
+  mutate(across(c(age, girl), as.integer)) |>
+  left_join(visit_counts, by = c("age", "girl"), relationship = "one-to-one") |>
+  mutate(sex = if_else(girl == 1, "Girls", "Boys")) |>
+  select(age, sex, observed, sd_ratio) |>
+  pivot_wider(names_from = sex, values_from = c(observed, sd_ratio)) |>
+  arrange(age) |>
+  gt::gt(caption = "Residual SD relative to girls at one month") |>
+  gt::cols_move_to_end(columns = c(observed_Boys, sd_ratio_Boys)) |>
+  gt::cols_label(age = "Months", observed_Girls = "Heights", sd_ratio_Girls = "SD ratio",
+                 observed_Boys = "Heights", sd_ratio_Boys = "SD ratio") |>
+  gt::tab_spanner("Girls", columns = c(observed_Girls, sd_ratio_Girls)) |>
+  gt::tab_spanner("Boys", columns = c(observed_Boys, sd_ratio_Boys)) |>
+  gt::fmt_number(columns = starts_with("sd_ratio"), decimals = 2) |>
+  gt::fmt_scientific(columns = sd_ratio_Girls, rows = age == 36, decimals = 2)
 ```
+
+At 36 months the file contains 32 observed heights for girls. Yet the fitted SD ratio for that cell is about 0.000000016. The model assigns almost all of the variation there to differences in children’s fitted curves, leaving almost no residual spread. It would be hard to defend that ratio as a precise description of variation among 36-month measurements. Before interpreting 18 separate spreads, compare the simpler age-only fit and reconsider how the curve and the spacing of visits account for the residual pattern.
 
 ## References {#references}
 

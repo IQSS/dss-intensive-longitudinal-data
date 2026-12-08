@@ -130,7 +130,7 @@ draw_figure(function(pal) {
   time |>
     filter(treatment == 0) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
       facet_wrap(vars(id), ncol = 5, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
@@ -155,7 +155,7 @@ draw_figure(function(pal) {
   time |>
     filter(treatment == 1) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
       facet_wrap(vars(id), ncol = 5, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
@@ -266,18 +266,43 @@ The estimated increase was 0.74 points in the control group and 1.66 points in t
 #| label: difference-in-arm-changes
 hypotheses(arm_change, hypothesis = ~ pairwise) |>
   as_tibble() |>
-  select(Difference = estimate, Lower = conf.low, Upper = conf.high) |>
-  knitr::kable(digits = 2, caption = "Treatment minus control (95% CI)")
+  select(Difference = estimate, Lower = conf.low, Upper = conf.high) ->
+mixed_change
+
+mixed_change |>
+  gt::gt(caption = "Treatment minus control (95% CI)") |>
+  gt::cols_label(Difference = "Difference", Lower = "Lower", Upper = "Upper") |>
+  gt::fmt_number(decimals = 2)
 ```
 
 The estimated difference in change was 0.92 points. Its 95% confidence interval runs from −0.04 to 1.88, so the data are compatible with equal changes in the two arms. This difference is the `time01:treatment` interaction in the model output.
 
-The model also estimates a random-slope standard deviation of 1.38 intimacy points over the study. Individual changes can therefore differ substantially from their group trajectory, as the plots below illustrate.
+### What if we treated all 800 weekly scores as independent? {#pooled-weekly-scores}
+
+Each of the 50 participants supplied 16 scores. A pooled ordinary least-squares (OLS) regression fits one line per treatment arm and treats every row as independent when calculating its standard errors. How does that affect the interval for the difference in change?
+
+```{r}
+pooled_model <- lm(intimacy ~ time01 * treatment, data = time)
+
+broom::tidy(pooled_model, conf.int = TRUE) |>
+  filter(term == "time01:treatment") |>
+  select(Difference = estimate, Lower = conf.low, Upper = conf.high) ->
+pooled_change
+
+bind_rows("Pooled OLS" = pooled_change, "Mixed model" = mixed_change,
+          .id = "Model") |>
+  gt::gt(caption = "Difference in 15-week change (intimacy points, 95% CI)") |>
+  gt::fmt_number(columns = c(Difference, Lower, Upper), decimals = 2)
+```
+
+Both models estimate 0.92 points more improvement in therapy. Pooled OLS gives a 95% interval of 0.21 to 1.63 points. Accounting for repeated scores from the same participant widens the interval to −0.04 to 1.88 points. Only the latter interval includes equal improvement in the two arms.
+
+The mixed model also estimates a random-slope standard deviation of 1.38 intimacy points over the study. Individual changes can therefore differ substantially from their group trajectory, as the plots below illustrate.
 
 ## Compare observed and fitted intimacy {#visualize-results}
 <span id="panel-plots-for-control-group-and-treatment-group"></span>
 
-The colored line follows the participant’s fitted trajectory. The points and grey line show the weekly observations.
+The colored line follows the participant’s fitted trajectory. The points and gray line show the weekly observations.
 
 **Control arm**
 
@@ -291,9 +316,13 @@ draw_figure(function(pal) {
   time_fit |>
     filter(treatment == 0) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       facet_wrap(vars(id), ncol = 5, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
       labs(x = "Week", y = "Intimacy", title = "Control") +
@@ -301,7 +330,16 @@ draw_figure(function(pal) {
 })
 ```
 
-The control group intercepts are heterogeneous, ranging from about 2 to 4. The control group slopes are heterogeneous, ranging from approximately zero (no improvement during the waiting period) to approximately 2 (considerable improvement).
+```{r}
+#| include: false
+time_fit |>
+  filter(treatment == 0) |>
+  arrange(id, time) |>
+  summarize(change = last(.fitted) - first(.fitted), .by = id) |>
+  pull(change) -> waiting_changes
+```
+
+Across the 15 weekly intervals, fitted changes in the waiting-list group ranged from `r sprintf("%.2f", min(waiting_changes))` to `r sprintf("%+.2f", max(waiting_changes))` intimacy points. Fitted intimacy declined for `r sum(waiting_changes < 0)` of the `r length(waiting_changes)` participants.
 
 **Treatment arm**
 
@@ -315,9 +353,13 @@ draw_figure(function(pal) {
   time_fit |>
     filter(treatment == 1) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       facet_wrap(vars(id), ncol = 5, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
       labs(x = "Week", y = "Intimacy", title = "Treatment") +
@@ -339,11 +381,15 @@ Here we plot the model-predicted regression line for each member in each group t
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   ggplot(time_fit, aes(time, intimacy, group = id)) +
-    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      aes(y = .fitted),
+      color = pal$participant,
+      linewidth = 0.45
+    ) +
     geom_line(
       data = distinct(time_fit, arm, time, .fixed),
       aes(y = .fixed, group = arm),
-      colour = pal$ink, linewidth = 1.1
+      color = pal$ink, linewidth = 1.1
     ) +
     facet_wrap(vars(arm)) +
     coord_cartesian(ylim = c(0, 10)) +
@@ -356,14 +402,7 @@ Thin lines show participant predictions. The thick line shows the group predicti
 
 ### Why do individual slopes shrink? {#visualize-shrinkage}
 
-Compare a separate ordinary least-squares (OLS) line for each participant with the mixed-model lines. The latter use information from the whole arm when estimating each person’s trajectory.
-
-```{r}
-olsmodel <- lm(intimacy ~ time01 * treatment, data = time)
-broom::tidy(olsmodel)
-```
-
-*Spaghetti plots for control group and treatment group after OLS model*
+To see how the mixed model uses information from other people in the same arm, first fit an OLS line to each participant’s own 16 scores. Each thin line below comes from one of these separate regressions. The thick line is the same arm average shown in the preceding mixed-model plot.
 
 ```{r}
 # Fit one OLS line per participant. Use the mixed-model population
@@ -397,11 +436,15 @@ ols_lines
 #| renderings: [light, dark]
 draw_figure(function(pal) {
   ggplot(ols_lines, aes(time, intimacy, group = id)) +
-    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      aes(y = .fitted),
+      color = pal$participant,
+      linewidth = 0.45
+    ) +
     geom_line(
       data = distinct(ols_lines, arm, time, .fixed),
       aes(y = .fixed, group = arm),
-      colour = pal$ink, linewidth = 1.1
+      color = pal$ink, linewidth = 1.1
     ) +
     facet_wrap(vars(arm)) +
     coord_cartesian(ylim = c(0, 10)) +
@@ -410,11 +453,35 @@ draw_figure(function(pal) {
 })
 ```
 
-The mixed model pulls uncertain individual slopes toward the group slope. This partial pooling, or shrinkage, gives more weight to the group when an individual trajectory is measured less precisely.
+Consider participant 24 on the waiting list. Read the fitted lines at the first and last observations. Subtracting their endpoints gives change over 15 weeks in intimacy points.
+
+```{r}
+ols_lines |>
+  filter(id == 24, time %in% c(0, 15)) |>
+  select(time, individual_ols = .fitted) |>
+  inner_join(
+    time_fit |>
+      filter(id == 24) |>
+      select(time, individual_mixed = .fitted, arm_mean = .fixed),
+    by = "time", relationship = "one-to-one"
+  ) |>
+  arrange(time) |>
+  summarize(across(-time, ~ last(.x) - first(.x))) ->
+change_24
+
+change_24 |>
+  gt::gt(caption = "Participant 24 and the waiting-list average") |>
+  gt::cols_label(individual_ols = "Individual OLS",
+                 individual_mixed = "Individual mixed model",
+                 arm_mean = "Waiting-list mean") |>
+  gt::fmt_number(decimals = 2)
+```
+
+Participant 24’s own scores give a change of `r sprintf("%.2f", change_24$individual_ols)` points. The mixed model estimates `r sprintf("%.2f", change_24$individual_mixed)` points for this participant, closer to the waiting-list average of +`r sprintf("%.2f", change_24$arm_mean)`. Both individual lines still slope downward. This partial pooling, or shrinkage, gives more weight to the group when an individual trajectory is measured less precisely.
 
 **Try it.** Which slope would usually shrink more: one estimated from a few noisy scores, or one supported by many precise scores?
 
-<details><summary>Check your answer</summary>
+<details class="check-answer"><summary>Check your answer</summary>
 
 With the same group variability, the less precise slope gets more weight from the group estimate.
 
@@ -431,7 +498,7 @@ with(future::plan(future::multisession, workers = 2), {
 
 ### Inspect selected participant slopes {#visualize-results-for-selected-ids-in-control-group-and-treatment-group}
 
-An empirical Bayes (EB) estimate combines the person’s observations with the estimated distribution of participant effects. Inspect people at different points in the fitted slope distribution.
+An empirical Bayes (EB) estimate combines the person’s observations with the estimated distribution of participant effects. In the code, `ebslope` is the participant’s estimated deviation from their arm’s slope. Adding that deviation to the arm slope gives the participant’s full 15-week change, `slope`. The selected panels run from shallower to steeper slopes within each arm. Compare the leftmost and rightmost participants with the arm average.
 
 **Set up dataset with participant ID, treatment status, and the EB estimates of slopes and intercepts. Print out the first 10 cases**
 
@@ -481,9 +548,13 @@ draw_figure(function(pal) {
     filter(id %in% c(22, 17, 12, 15, 4)) |>
     mutate(id = factor(id, levels = c(22, 17, 12, 15, 4))) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       facet_wrap(vars(id), ncol = 5, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
       labs(
@@ -516,9 +587,13 @@ draw_figure(function(pal) {
     filter(id %in% c(46, 39, 26, 49, 37)) |>
     mutate(id = factor(id, levels = c(46, 39, 26, 49, 37))) |>
     ggplot(aes(time, intimacy)) +
-      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_line(color = pal$participant, linewidth = 0.4) +
       geom_point(size = 0.7) +
-      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$fitted,
+        linewidth = 0.7
+      ) +
       facet_wrap(vars(id), ncol = 5, labeller = label_both) +
       coord_cartesian(ylim = c(0, 10)) +
       labs(
@@ -542,11 +617,15 @@ draw_figure(function(pal) {
     filter(id %in% c(22, 12, 4, 46, 26, 37)) |>
     ggplot(aes(time, intimacy, group = id)) +
       geom_point(alpha = 0.35, size = 1) +
-      geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+      geom_line(
+        aes(y = .fitted),
+        color = pal$participant,
+        linewidth = 0.45
+      ) +
       geom_line(
         data = distinct(time_fit, arm, time, .fixed),
         aes(y = .fixed, group = arm),
-        colour = pal$ink, linewidth = 1.1
+        color = pal$ink, linewidth = 1.1
       ) +
       facet_wrap(vars(arm)) +
       coord_cartesian(ylim = c(0, 10)) +

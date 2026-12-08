@@ -3,6 +3,12 @@ pre.sourceCode > code {
   overflow-wrap: anywhere;
 }
 
+/* Match the AI guides’ endnotes while keeping References in the chapter TOC. */
+main.content #references > :is(p, ol, ul) {
+  font-size: 20px;
+  opacity: 0.9;
+}
+
 /* Let a wide covariance matrix scroll inside the reading column. */
 main p:has(> math[display="block"]) {
   overflow-x: auto;
@@ -18,6 +24,23 @@ main math[display="block"] {
 body.quarto-dark main .dark-content img,
 body.quarto-dark main img.dark-content {
   filter: none;
+}
+
+/* Scale the vector graphs and their caption containers to the reading column. */
+main .quarto-figure figure:has(img.stata-figure),
+main img.stata-figure {
+  width: 100%;
+}
+
+main img.stata-figure {
+  height: auto;
+}
+
+main figure:has(img.stata-figure) > figcaption {
+  color: var(--dss-reading-color);
+  opacity: 0.9;
+  font-size: 18px;
+  line-height: 1.45;
 }
 
 /* Let the page color show through the white in the monochrome Stata exports. */
@@ -43,6 +66,14 @@ main h5, main h6 { font-size: clamp(1.2rem, 1.5vw, 1.4rem); }
 
 main details > summary { cursor: pointer; font-weight: 600; }
 main details[open] > summary { margin-bottom: 0.75em; }
+
+main details.check-answer[open] {
+  padding: .8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--bs-body-color) 23%, var(--bs-body-bg));
+  border-radius: .35rem;
+  background: color-mix(in srgb, var(--bs-body-color) 6%, var(--bs-body-bg));
+}
+main details.check-answer[open] > :last-child { margin-bottom: 0; }
 
 main .cell-output-display:has(.gt_table) {
   max-width: 100%;
