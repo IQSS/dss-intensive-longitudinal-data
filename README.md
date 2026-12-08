@@ -16,11 +16,13 @@ To execute the R chapters, restore the packages with `Rscript -e 'renv::restore(
 
 Run `just fit-mixtures` to fit the one- through four-class models in each of the three families. The standalone scripts in `models/` also supply the code shown in the chapter. The multiclass fits use 100 random starts. Completed families are cached in `_targets/`; repeat the same command after an interruption to reuse them. In R, inspect a family with `targets::tar_read(lcga)`, `targets::tar_read(gmm_intercept)`, or `targets::tar_read(gmm_slope)`. For example, `summary(targets::tar_read(lcga)$lcga2)` prints the two-class fit.
 
-The chapter displays the original tutorial’s saved mixture results, so running a new search leaves the teaching examples reproducible against the supplied HTML.
+The two class-probability CSVs transcribe the 50 participant rows for each model from the author’s saved output. The two-class diagnostic CSV contains the marginal and participant-specific predictions and residuals from the model refitted on the weekly scores, initialized at the author’s printed coefficients. It reproduced the reported log-likelihood (−1412.610), all 50 assigned classes, and the posterior probabilities to within 0.000002. The chapter uses these tables to draw its ggplots on an ordinary build.
+
+After a new fit, use `tibble::as_tibble(fit$pprob)` for participant-level class probabilities and `tibble::as_tibble(fit$pred)` for observation-level diagnostics. Compare the likelihood and class labels before substituting new results in the tutorial.
 
 ### Chapter 3 group assignments
 
-The two-level diary models use the supplied `data/process.csv`. Until the author’s `cfs_1.csv`, `cfs_2.csv`, and `dt.csv` are available, the R chapter displays the original three-level results. To check those examples once the files arrive, place them in `data/`, run `quarto render within-person-process.qmd`, and compare the refreshed outputs with the originals before updating the site. The Stata three-level examples use the first two assignment files.
+The two-level diary models use the supplied `data/process.csv`. The R chapter displays the author’s saved model summaries and shows the ggplot commands for each three-level section whose assignments are pending. Place `cfs_1.csv` in `data/` to generate the person-randomized figures. The group-randomized figures need both `cfs_2.csv` and `dt.csv`. Render `quarto render within-person-process.qmd` directly after adding the files and compare the figures and estimates with the originals. The Stata three-level examples use the first two assignment files.
 
 ## License
 

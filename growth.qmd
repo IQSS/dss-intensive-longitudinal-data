@@ -96,20 +96,20 @@ We create individual panel plots for key outcomes and predictors. First, we plot
 *Load the packages we will need*
 
 ```{r}
-#| results: 'hide'
 library(nlme)
-library(dplyr)
+library(tidyverse)
+library(broom.mixed)
 ```
 
 
 *Load the time course data*
 
 ```{r}
-#set file path for data file
-filepath <- "data/time.csv"
-#read in the .csv file
-time <- read.csv(filepath, header = TRUE)
-head(time, 20)
+read_csv("data/time.csv", show_col_types = FALSE) |>
+  mutate(arm = factor(treatment, levels = 0:1, labels = c("Control", "Treatment"))) ->
+time
+
+slice_head(time, n = 20)
 ```
 
 
@@ -121,17 +121,19 @@ We generate a line plot of intimacy across the 16 weeks for each of the 25 wives
 
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(5, 5))
-for (i in 1:25){
-  plot(time$time[time$id == i], time$intimacy[time$id == i],
-       ylab = "intimacy", xlab = "week", type = "o", pch = 4,
-       ylim = c(0, 8), main = paste("id =", i, sep = " "))
-}
-mtext("Control Group", side = 3, outer = TRUE, line = -1.2)
-mtext("Week", side = 1, outer = TRUE, line = -1.2)
+#| label: control-intimacy
+#| fig-alt: "Weekly intimacy scores for each control participant."
+#| fig-width: 9
+#| fig-height: 7
+time |>
+  filter(treatment == 0) |>
+  ggplot(aes(time, intimacy)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy", title = "Control") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -143,17 +145,19 @@ We generate a line plot of intimacy across the 16 weeks for each of the 25 wives
 
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(5, 5))
-for (i in 26:50){
-  plot(time$time[time$id == i], time$intimacy[time$id == i],
-       ylab = "intimacy", xlab = "week", type = "o", pch = 4,
-       ylim = c(0, 8), main = paste("id =", i, sep = " "))
-}
-mtext("Treatment Group", side = 3, outer = TRUE, line = -1.2)
-mtext("Week", side = 1, outer = TRUE, line = -1.2)
+#| label: treatment-intimacy
+#| fig-alt: "Weekly intimacy scores for each treatment participant."
+#| fig-width: 9
+#| fig-height: 7
+time |>
+  filter(treatment == 1) |>
+  ggplot(aes(time, intimacy)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy", title = "Treatment") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -169,11 +173,14 @@ lgmodel <- lme(intimacy ~ time01 * treatment,
                data = time,
                random = ~time01 | id, 
                correlation = corAR1())
-summary(lgmodel)
+tidy(lgmodel, effects = c("fixed", "ran_pars"))
+
+augment(lgmodel, data = time) ->
+time_fit
 ```
 
 
-Note that we use the code correlation = covAR1(), which allows for first-order autocorrelation.
+Note that we use the code `correlation = corAR1()`, which allows for first-order autocorrelation.
 
 Now we are in a position to answer the research questions posed earlier.  
 (1) The answer to the first question can be found in the slope of 0.74 of time01 for the control group, which, given its standard error of 0.35, is statistically significant at p < 0.05. Thus, wives, while waiting for treatment, improve in their feelings of intimacy toward their husbands as time passes.  
@@ -188,18 +195,20 @@ Here we superimposed the model-predicted regression line over the raw data for e
 *Panel plots for control group with actual and multilevel model-predicted time course*
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol=c(5, 5))
-for (i in 1:25){
-  plot(time$time[time$id == i], time$intimacy[time$id == i],
-       ylab = "intimacy", xlab = "time", type = "o", pch = 4,
-       ylim = c(0, 8), main = paste("id =", i, sep = " "))
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-mtext("Control Group", side = 3, outer = TRUE, line = -1.2)
-mtext("Week", side = 1, outer = TRUE, line = -1.2)
+#| label: control-linear-fits
+#| fig-alt: "Observed weekly scores and fitted individual lines in the control group."
+#| fig-width: 9
+#| fig-height: 7
+time_fit |>
+  filter(treatment == 0) |>
+  ggplot(aes(time, intimacy)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy", title = "Control") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -208,18 +217,20 @@ The control group intercepts are heterogeneous, ranging from about 2 to 4. The c
 *Panel plots for treatment group with actual and multilevel model-predicted time course*
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol=c(5, 5))
-for (i in 26:50){
-  plot(time$time[time$id == i], time$intimacy[time$id == i],
-       ylab = "intimacy", xlab = "time", type = "o", pch = 4,
-       ylim = c(0, 8), main = paste("id =", i, sep = " "))
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-mtext("Treatment Group", side = 3, outer = TRUE, line = -1.2)
-mtext("Week", side = 1, outer = TRUE, line = -1.2)
+#| label: treatment-linear-fits
+#| fig-alt: "Observed weekly scores and fitted individual lines in the treatment group."
+#| fig-width: 9
+#| fig-height: 7
+time_fit |>
+  filter(treatment == 1) |>
+  ggplot(aes(time, intimacy)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy", title = "Treatment") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -232,25 +243,18 @@ Here we plot the model-predicted regression line for each member in each group t
 *Spaghetti plots for control group and treatment group after multilevel model*
 
 ```{r}
-par(mar = c(4, 4, 2.7, 1))
-par(mfcol = c(1, 2))
-plot(time$time[time$treatment == 0], time$intimacy[time$treatment == 0],
-     ylab = "intimacy", xlab = "Week", type = "n", pch = 4,
-     ylim = c(0, 8), main = "Control")
-for (i in 1:25){
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-predc <- 2.8989745 + ((0.7352012) / 15) * time$time
-lines(time$time, predc, lwd = 4)
-
-plot(time$time[time$treatment == 1], time$intimacy[time$treatment == 1],
-     ylab = "intimacy", xlab = "Week", type = "n", pch = 4,
-     ylim = c(0, 8), main = "Treatment")
-for (i in 26:50){
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-predt <- (2.8989745 - 0.0564426) + ((0.7352012 + 0.9214365) / 15) * time$time
-lines(time$time, predt, lwd = 4)
+#| label: pooled-trajectories
+#| fig-alt: "Mixed-model participant trajectories and the population line by treatment group."
+#| fig-width: 9
+#| fig-height: 4
+ggplot(time_fit, aes(time, intimacy, group = id)) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(data = distinct(time_fit, arm, time, .fixed),
+            aes(y = .fixed, group = arm), colour = "black", linewidth = 1.1) +
+  facet_wrap(vars(arm)) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy") +
+  theme_minimal()
 ```
 
 
@@ -263,130 +267,161 @@ We also created a two-panel spaghetti plot of the OLS model-predicted regression
 
 ```{r}
 olsmodel <- lm(intimacy ~ time01 * treatment, data = time)
-summary(olsmodel)
+broom::tidy(olsmodel)
 ```
 
 
 *Spaghetti plots for control group and treatment group after OLS model*
 
 ```{r}
-par(mar = c(4, 4, 2.7, 1))
-par(mfcol = c(1, 2))
-plot(time$time[time$treatment == 0], time$intimacy[time$treatment == 0],
-     ylab = "intimacy", xlab = "Week", type = "n", pch = 4,
-     ylim = c(0, 8), main = "Control")
-for (i in 1:25){
-  mydata <- time[time$id == i, ]
-  myolsmodel <- lm(intimacy ~ time01, data = mydata)
-  lines(mydata$time, fitted(myolsmodel))
-}
-predc <- 2.89897 + ((0.73520) / 15) * time$time
-lines(time$time, predc, lwd = 4)
+# Fit one OLS line per participant. The common reference is the mixed-model population line above.
+time_fit |>
+  nest(.by = c(id, arm)) ->
+participants
 
-plot(time$time[time$treatment == 1], time$intimacy[time$treatment == 1],
-     ylab = "intimacy", xlab = "Week", type = "n", pch = 4,
-     ylim = c(0, 8), main = "Treatment")
-for (i in 26:50){
-  mydata <- time[time$id == i, ]
-  myolsmodel <- lm(intimacy ~ time01, data = mydata)
-  lines(mydata$time, fitted(myolsmodel))
-}
-predt <- (2.89897 - 0.05644) + ((0.73520 + 0.92143) / 15) * time$time
-lines(time$time, predt, lwd = 4)
+fit_ols <- function(rows) lm(intimacy ~ time01, data = rows)
+
+participants |>
+  mutate(model = map(data, fit_ols),
+         predictions = map2(model, data, \(fit, rows) broom::augment(fit, newdata = rows |>
+           select(time, time01, intimacy, .fixed)))) |>
+  select(id, arm, predictions) |>
+  unnest(predictions) ->
+ols_lines
+```
+
+```{r}
+#| label: ols-trajectories
+#| fig-alt: "Separate ordinary least squares lines for each participant, with the group reference line."
+#| fig-width: 9
+#| fig-height: 4
+ggplot(ols_lines, aes(time, intimacy, group = id)) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(data = distinct(ols_lines, arm, time, .fixed),
+            aes(y = .fixed, group = arm), colour = "black", linewidth = 1.1) +
+  facet_wrap(vars(arm)) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy") +
+  theme_minimal()
 ```
 
 
 When we compare the spaghetti plots of the multilevel model with those of the OLS model, we can see that although the average intercept and slope in each group are very similar to each other, there is a larger variation among intercepts and slopes in each group of the OLS model than those of the multilevel model by observing a larger range of intercepts and time slopes in each group of the OLS model than those of the multilevel model. This is because in the multilevel model, random intercepts and slopes are shrinked toward to the group averages. 
 
+For a larger collection of independent regressions, the same participant table can be distributed across R workers. This optional version returns the models in the same order as `participants$data`.
+
+```{r}
+#| eval: false
+with(future::plan(future::multisession, workers = 2), {
+  furrr::future_map(participants$data, fit_ols)
+})
+```
+
 ##### Visualize results for selected IDs in control group and treatment group
 
 We selected 5 IDs in each group based on percentiles of their random slopes distribution and visualized the results.
 
-*Set up dataset with id, relqual, and the EB estimates of slopes and intercepts. Print out the first 10 cases.*
+*Set up dataset with participant ID, treatment status, and the EB estimates of slopes and intercepts. Print out the first 10 cases.*
 
 ```{r}
-coefs <- data.frame(lgmodel$coefficients$random$id)
-names(coefs)[c(2,1)] <- c("ebslope","ebintercept")
-coefs$id <- with(coefs, 1:50)
-coefs$treatment <- aggregate(treatment ~ id, data = time, mean)[, 2]
-coefs$slope <- with(coefs, ebslope + 0.7352012 + 0.9214365 * treatment)
-ordcoefs <- coefs[order(coefs$treatment, coefs$slope), ]
+tidy(lgmodel, effects = "fixed") |>
+  select(term, estimate) |>
+  deframe() ->
+fixed
 
-head(ordcoefs, 10)
+tidy(lgmodel, effects = "ran_vals") |>
+  transmute(id = as.integer(level), term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  transmute(id, ebintercept = `(Intercept)`, ebslope = time01) |>
+  left_join(distinct(time, id, treatment), by = "id", relationship = "one-to-one") |>
+  mutate(slope = fixed[["time01"]] + fixed[["time01:treatment"]] * treatment + ebslope) |>
+  arrange(treatment, slope) ->
+coefs
+
+slice_head(coefs, n = 10)
 ```
 
 
 *Find percentiles of slope distribution for control group*
 
 ```{r}
-quantile(coefs$slope[coefs$treatment == 0], 
-         c(0.0, .05, .25, .50, .75, .95, 1.0))
+coefs |>
+  filter(treatment == 0) |>
+  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
+          estimate = quantile(slope, percentile / 100, names = FALSE))
 ```
 
 
 *Panel plots for five selected IDs in control group*
 
 ```{r}
-#| fig-width: 10
+#| label: selected-control-slopes
+#| fig-alt: "Five selected control participants ordered by increasing fitted slope."
+#| fig-width: 9
 #| fig-height: 3
-par(mfcol = c(1, 5))
-for (i in c(22, 17, 12, 15, 4)){
-  plot(time$time[time$id == i], time$intimacy[time$id == i],
-       ylab = "intimacy", xlab = "Week", type = "o", pch = 4,
-       ylim = c(0, 8), main = paste("id =", i, sep = " "))
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-mtext("Control Group", side = 3, outer = TRUE, line = -1.2)
+time_fit |>
+  filter(id %in% c(22, 17, 12, 15, 4)) |>
+  mutate(id = factor(id, levels = c(22, 17, 12, 15, 4))) |>
+  ggplot(aes(time, intimacy)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy", title = "Selected control participants") +
+  theme_minimal(base_size = 10)
 ```
 
 
 *Find percentiles of slope distribution for treatment group*
 
 ```{r}
-quantile(coefs$slope[coefs$treatment == 1],
-         c(0.0, .05, .25, .50, .75, .95, 1.0))
+coefs |>
+  filter(treatment == 1) |>
+  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
+          estimate = quantile(slope, percentile / 100, names = FALSE))
 ```
 
 
 *Panel plots for five selected IDs in treatment group*
 
 ```{r}
-#| fig-width: 10
+#| label: selected-treatment-slopes
+#| fig-alt: "Five selected treatment participants ordered by increasing fitted slope."
+#| fig-width: 9
 #| fig-height: 3
-par(mfcol = c(1, 5))
-for (i in c(46, 39, 26, 49, 37)){
-  plot(time$time[time$id == i], time$intimacy[time$id == i],
-       ylab = "intimacy", xlab = "Week", type = "o", pch = 4,
-       ylim = c(0, 8), main = paste("id =", i, sep = " "))
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-mtext("Treatment Group", side = 3, outer = TRUE, line = -1.2)
+time_fit |>
+  filter(id %in% c(46, 39, 26, 49, 37)) |>
+  mutate(id = factor(id, levels = c(46, 39, 26, 49, 37))) |>
+  ggplot(aes(time, intimacy)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy", title = "Selected treatment participants") +
+  theme_minimal(base_size = 10)
 ```
 
 
 *Spaghetti plots for three selected IDs in control group and treatment group after multilevel model*
 
 ```{r}
-par(mfcol = c(1, 2))
-plot(time$time[time$id == 22 | time$id == 4 | time$id == 12],
-     time$intimacy[time$id == 22 | time$id == 4 | time$id == 12],
-     ylab = "intimacy", xlab = "Week", type = "p", pch = 4,
-     ylim = c(0, 8), main="Control", col = time$id)
-for (i in c(22, 12, 4)){
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-predc <- 2.8989745 + ((0.7352012) / 15) * time$time
-lines(time$time, predc, lwd = 4)
-
-plot(time$time[time$id == 46 | time$id == 26 | time$id == 37],
-     time$intimacy[time$id == 46 | time$id == 26 | time$id == 37],
-     ylab = "intimacy", xlab = "Week", type = "p", pch = 4,
-     ylim = c(0, 8), main = "Treatment", col = time$id)
-for (i in c(46, 26, 37)){
-  lines(time$time[time$id == i], fitted(lgmodel)[time$id == i])
-}
-predt <- (2.8989745 - 0.0564426) + ((0.7352012 + 0.9214365) / 15) * time$time
-lines(time$time, predt, lwd = 4)
+#| label: selected-intimacy-lines
+#| fig-alt: "Observed intimacy and fitted lines for selected participants in each group."
+#| fig-width: 9
+#| fig-height: 4
+time_fit |>
+  filter(id %in% c(22, 12, 4, 46, 26, 37)) |>
+  ggplot(aes(time, intimacy, group = id)) +
+  geom_point(alpha = 0.35, size = 1) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(data = distinct(time_fit, arm, time, .fixed),
+            aes(y = .fixed, group = arm), colour = "black", linewidth = 1.1) +
+  facet_wrap(vars(arm)) +
+  coord_cartesian(ylim = c(0, 8)) +
+  labs(x = "Week", y = "Intimacy") +
+  theme_minimal()
 ```
 
 
@@ -451,33 +486,31 @@ Within-person random effects remain the same as those of the basic linear growth
 *Load the child height growth data*
 
 ```{r}
-bgs_height <- read.csv("data/bgs_height.csv",
-                       header = TRUE)
-bgs_height$age0 <- (bgs_height$age - 18) / 12
+read_csv("data/bgs_height.csv", show_col_types = FALSE) |>
+  mutate(age0 = (age - 18) / 12,
+         sex = factor(girl, levels = 0:1, labels = c("Boys", "Girls"))) ->
+bgs_height
 
-head(bgs_height, 10)
-
-girls <- bgs_height[bgs_height$girl == 1, ]
-glist <- unique(girls$id)
-boys <- bgs_height[bgs_height$girl == 0, ]
-blist <- unique(boys$id)
+slice_head(bgs_height, n = 10)
 ```
 
 
 *Panel plots for boy group* 
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(6, 7))
-for (i in blist){
-  plot(bgs_height$age[bgs_height$id == i], bgs_height$hght[bgs_height$id == i],
-       ylab = "height", xlab = "age", type = "o", pch = 4, 
-       ylim = c(49, 110), main = paste("id =", i, sep = " "))
-}
-mtext("Boy Group", side = 3, outer = TRUE, line = -1.2)
-mtext("age", side = 1, outer = TRUE, line = -1.2)
+#| label: boys-height
+#| fig-alt: "Observed height over age for each boy."
+#| fig-width: 9
+#| fig-height: 8
+bgs_height |>
+  filter(girl == 0) |>
+  ggplot(aes(age, hght)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -486,17 +519,19 @@ The plot clearly indicated a nonlinear growth pattern. There is some level of he
 *Panel plots for girl group* 
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(6, 7))
-for (i in glist){
-  plot(bgs_height$age[bgs_height$id == i], bgs_height$hght[bgs_height$id == i], 
-       ylab = "height", xlab = "age", type = "o", pch = 4, 
-       ylim = c(49, 110), main = paste("id =", i, sep = " "))
-}
-mtext("Girl Group", side = 3, outer = TRUE, line = -1.2)
-mtext("age", side = 1, outer = TRUE, line = -1.2)
+#| label: girls-height
+#| fig-alt: "Observed height over age for each girl."
+#| fig-width: 9
+#| fig-height: 8
+bgs_height |>
+  filter(girl == 1) |>
+  ggplot(aes(age, hght)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -513,7 +548,12 @@ qgmodel <- lme(hght ~ (age0 + I(age0^2)) * girl,
                na.action = na.exclude,
                control = list(msMaxIter = 1000, msMaxEval = 1000,
                               opt = "optim"))
-summary(qgmodel)
+tidy(qgmodel, effects = c("fixed", "ran_pars"))
+
+bgs_height |>
+  mutate(.fitted = as.numeric(predict(qgmodel, newdata = bgs_height, level = 1)),
+         .fixed = as.numeric(predict(qgmodel, newdata = bgs_height, level = 0))) ->
+height_fit
 ```
 
 
@@ -528,38 +568,40 @@ We can see that:
 *Panel plots for boy group with actual and multilevel model-predicted time course*
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(6, 7))
-for (i in blist){
-  plot(bgs_height$age[bgs_height$id == i], bgs_height$hght[bgs_height$id == i],
-       ylab = "height", xlab = "age", type = "p", pch = 4,
-       ylim = c(49, 110), main = paste("id =", i, sep = " "))
-  lines(bgs_height$age[bgs_height$id == i],
-        fitted(qgmodel)[bgs_height$id == i], col = "red")
-}
-mtext("Boy Group", side = 3, outer = TRUE, line = -1.2)
-mtext("age", side = 1, outer = TRUE, line = -1.2)
+#| label: boys-quadratic
+#| fig-alt: "Observed height and fitted quadratic curves for boys."
+#| fig-width: 9
+#| fig-height: 8
+height_fit |>
+  filter(girl == 0) |>
+  ggplot(aes(age, hght)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+  theme_minimal(base_size = 10)
 ```
 
 
 *Panel plots for girl group with actual and multilevel model-predicted time course*
 
 ```{r}
-#| fig-width: 10
-#| fig-height: 10
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(6, 7))
-for (i in glist){
-  plot(bgs_height$age[bgs_height$id == i], bgs_height$hght[bgs_height$id == i],
-       ylab = "height", xlab = "age", type = "p", pch = 4,
-       ylim = c(49,110), main = paste("id =", i, sep = " "))
-  lines(bgs_height$age[bgs_height$id == i],
-        fitted(qgmodel)[bgs_height$id == i], col = "red")
-}
-mtext("Girl Group", side = 3, outer = TRUE, line = -1.2)
-mtext("age", side = 1, outer = TRUE, line = -1.2)
+#| label: girls-quadratic
+#| fig-alt: "Observed height and fitted quadratic curves for girls."
+#| fig-width: 9
+#| fig-height: 8
+height_fit |>
+  filter(girl == 1) |>
+  ggplot(aes(age, hght)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -567,30 +609,18 @@ mtext("age", side = 1, outer = TRUE, line = -1.2)
 
 
 ```{r}
-par(mar = c(4, 4, 2.7, 1))
-par(mfcol = c(1, 2))
-plot(bgs_height$age[bgs_height$girl == 0],
-     bgs_height$hght[bgs_height$girl == 0],
-     ylab = "height", xlab = "age", type = "n", pch = 4,
-     ylim = c(49, 110), main = "Boy")
-for (i in blist){
-  lines(bgs_height$age[bgs_height$id == i], fitted(qgmodel)[bgs_height$id == i])
-}
-predc <- 83.90938 + 14.31330 * boys$age0 + (-2.91364) * (boys$age0^2)
-lines(boys$age[boys$id == blist[1]], predc[boys$id == blist[1]],
-      lwd = 4, col = "red", type = "b")
-
-plot(bgs_height$age[bgs_height$girl == 1],
-     bgs_height$hght[bgs_height$girl == 1],
-     ylab = "height", xlab = "age", type = "n", pch = 4,
-     ylim = c(49, 110), main = "Girl")
-for (i in glist){
-  lines(bgs_height$age[bgs_height$id == i], 
-        fitted(qgmodel)[bgs_height$id == i])
-}
-predc <- (83.90938 - 2.26760) + (14.313300 + 0.14661) * girls$age0 + (-2.91364 - 0.67952) * (girls$age0^2)
-lines(girls$age[girls$id == glist[1]], 
-      predc[girls$id == glist[1]], lwd = 4, col = "red", type = "b")
+#| label: quadratic-trajectories
+#| fig-alt: "Participant-specific and population quadratic curves by sex."
+#| fig-width: 9
+#| fig-height: 4
+ggplot(height_fit, aes(age, hght, group = id)) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(data = distinct(height_fit, sex, age, .fixed),
+            aes(y = .fixed, group = sex), colour = "#B7472A", linewidth = 1.1) +
+  facet_wrap(vars(sex)) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)") +
+  theme_minimal()
 ```
 
 
@@ -601,60 +631,65 @@ There is some visual evidence that the groups differ in their average accelerati
 *Set up dataset with id, gender, and the EB estimates of slopes and intercepts. Print out the first 10 cases.*
 
 ```{r}
-coefs <- data.frame(qgmodel$coefficients$random$id)
-names(coefs) <- c("ebintercept", "ebslope_age0", "ebslope_age0squ")
-coefs$id <- with(coefs, 1:83)
-coefs$girl <- aggregate(girl ~ id, data = bgs_height, mean)[, 2]
-coefs$slope_age0 <- with(coefs, ebslope_age0 + 14.313300 + 0.14661 * girl)
-coefs$slope_age0squ <- with(coefs, ebslope_age0squ - 2.91364 - 0.67952 * girl)
-ordcoefs <- coefs[order(coefs$girl, coefs$slope_age0squ), ]
+tidy(qgmodel, effects = "fixed") |>
+  select(term, estimate) |>
+  deframe() ->
+fixed_height
 
-head(ordcoefs, 10)
+tidy(qgmodel, effects = "ran_vals") |>
+  transmute(id = as.integer(level), term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  transmute(id, ebintercept = `(Intercept)`,
+            linear_deviation = age0, quadratic_deviation = `I(age0^2)`) |>
+  left_join(distinct(bgs_height, id, girl), by = "id", relationship = "one-to-one") |>
+  mutate(linear = fixed_height[["age0"]] + fixed_height[["age0:girl"]] * girl + linear_deviation,
+         quadratic = fixed_height[["I(age0^2)"]] + fixed_height[["I(age0^2):girl"]] * girl +
+           quadratic_deviation) |>
+  arrange(girl, quadratic) ->
+height_coefs
+
+slice_head(height_coefs, n = 10)
 ```
 
 
 *Find percentiles for slope distribution for boy group*
 
 ```{r}
-quantile(coefs$slope_age0squ[coefs$girl == 0],
-         c(0.0, .05, .25, .50, .75, .95, 1.0))
+height_coefs |>
+  filter(girl == 0) |>
+  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
+          estimate = quantile(quadratic, percentile / 100, names = FALSE))
 ```
 
 
 *Find percentiles for slope distribution for girl group*
 
 ```{r}
-quantile(coefs$slope_age0squ[coefs$girl == 1],
-         c(0.0, .05, .25, .50, .75, .95, 1.0))
+height_coefs |>
+  filter(girl == 1) |>
+  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
+          estimate = quantile(quadratic, percentile / 100, names = FALSE))
 ```
 
 
 *Spaghetti plots for selected IDs of boy group and girl group after multilevel model*
 
 ```{r}
-par(mar = c(4, 4, 2.7, 1))
-par(mfcol = c(1, 2))
-plot(bgs_height$age[bgs_height$id == 35 | bgs_height$id == 22],
-     bgs_height$hght[bgs_height$id == 35 | bgs_height$id == 22],
-     ylab = "height", xlab = "age", type = "p", pch = 4,
-     ylim = c(49, 110), main = "Boy", col = bgs_height$id)
-for (i in c(35, 22)){
-  lines(bgs_height$age[bgs_height$id == i], fitted(qgmodel)[bgs_height$id == i])
-}
-predc <- 83.90938 + 14.31330 * boys$age0 + (-2.91364) * (boys$age0^2)
-lines(boys$age[boys$id == 35], predc[boys$id == 35],
-      lwd = 4, col = "red", type = "b")
-
-plot(bgs_height$age[bgs_height$id == 8 | bgs_height$id == 54],
-     bgs_height$hght[bgs_height$id == 8 | bgs_height$id == 54],
-     ylab = "height", xlab = "age", type = "p", pch = 4,
-     ylim = c(49, 110), main = "Girl", col = bgs_height$id)
-for (i in c(8, 54)){
-  lines(bgs_height$age[bgs_height$id == i], fitted(qgmodel)[bgs_height$id == i])
-}
-predc <- (83.90938 - 2.26760) + (14.313300 + 0.14661) * girls$age0 + (-2.91364 - 0.67952) * (girls$age0^2)
-lines(girls$age[girls$id == 8], predc[girls$id == 8],
-      lwd = 4, col = "red", type = "b")
+#| label: selected-quadratic
+#| fig-alt: "Observed heights and quadratic curves for four selected children."
+#| fig-width: 9
+#| fig-height: 4
+height_fit |>
+  filter(id %in% c(35, 22, 8, 54)) |>
+  ggplot(aes(age, hght, group = id)) +
+  geom_point(alpha = 0.35, size = 1) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(data = distinct(height_fit, sex, age, .fixed),
+            aes(y = .fixed, group = sex), colour = "#B7472A", linewidth = 1.1) +
+  facet_wrap(vars(sex)) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)") +
+  theme_minimal()
 ```
 
 
@@ -757,17 +792,9 @@ I used coding scheme 1 separate slopes to replace age variable with two dummy va
 
 
 ```{r}
-bgs_height <- bgs_height %>%
-  mutate(age1 = case_when(
-    age <= 12 ~ age,
-    age > 12 ~ 12
-  ))
-
-bgs_height <- bgs_height %>%
-  mutate(age2 = case_when(
-    age <= 12 ~ 0,
-    age > 12 ~ age - 12
-  ))
+bgs_height |>
+  mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) ->
+bgs_height
 ```
 
 
@@ -780,7 +807,12 @@ We already visualized the data before analysis in the section above. Here instea
 pwmodel <- lme(hght ~ (age1 + I(age1^2) + age2) * girl,
                data = bgs_height, random =  ~age1 + I(age1^2) + age2 | id,
                correlation = corAR1(), na.action = na.exclude)
-summary(pwmodel)
+tidy(pwmodel, effects = c("fixed", "ran_pars"))
+
+bgs_height |>
+  mutate(.fitted = as.numeric(predict(pwmodel, newdata = bgs_height, level = 1)),
+         .fixed = as.numeric(predict(pwmodel, newdata = bgs_height, level = 0))) ->
+piecewise_fit
 ```
 
 
@@ -795,40 +827,42 @@ We can see that:
 *Panel plots for boy group with actual and multilevel model-predicted time course*
 
 ```{r}
-#| fig-width: 12
-#| fig-height: 12
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(6, 7))
-for (i in blist){
-  plot(bgs_height$age[bgs_height$id == i], bgs_height$hght[bgs_height$id == i],
-       ylab = "height", xlab = "age", type = "p", pch = 4,
-       ylim = c(49, 110), main = paste("id =", i, sep = " "))
-  lines(bgs_height$age[bgs_height$id == i],
-        fitted(pwmodel)[bgs_height$id == i], col = "red")
-  abline(v = 12, col = "blue", lty = 2, lwd = 1)
-}
-mtext("Boy Group", side = 3, outer = TRUE, line = -1.2)
-mtext("age", side = 1, outer = TRUE, line = -1.2)
+#| label: boys-piecewise
+#| fig-alt: "Piecewise growth fits for boys with the slope transition marked at 12 months."
+#| fig-width: 9
+#| fig-height: 8
+piecewise_fit |>
+  filter(girl == 0) |>
+  ggplot(aes(age, hght)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  geom_vline(xintercept = 12, linetype = "dashed", colour = "#366A97") +
+  facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+  theme_minimal(base_size = 10)
 ```
 
 
 *Panel plots for girl group with actual and multilevel model-predicted time course*
 
 ```{r}
-#| fig-width: 12
-#| fig-height: 12
-par(mar = c(3, 4, 3, 1))
-par(mfcol = c(6, 7))
-for (i in glist){
-  plot(bgs_height$age[bgs_height$id == i], bgs_height$hght[bgs_height$id == i],
-       ylab = "height", xlab = "age", type = "p", pch = 4,
-       ylim = c(49, 110), main = paste("id =", i, sep = " "))
-  lines(bgs_height$age[bgs_height$id == i],
-        fitted(pwmodel)[bgs_height$id == i], col = "red")
-  abline(v = 12, col = "blue", lty = 2, lwd = 1)
-}
-mtext("Girl Group", side = 3, outer = TRUE, line = -1.2)
-mtext("age", side = 1, outer = TRUE, line = -1.2)
+#| label: girls-piecewise
+#| fig-alt: "Piecewise growth fits for girls with the slope transition marked at 12 months."
+#| fig-width: 9
+#| fig-height: 8
+piecewise_fit |>
+  filter(girl == 1) |>
+  ggplot(aes(age, hght)) +
+  geom_line(colour = "grey55", linewidth = 0.4) +
+  geom_point(size = 0.7) +
+  geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+  geom_vline(xintercept = 12, linetype = "dashed", colour = "#366A97") +
+  facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+  theme_minimal(base_size = 10)
 ```
 
 
@@ -836,32 +870,19 @@ mtext("age", side = 1, outer = TRUE, line = -1.2)
 
 
 ```{r}
-par(mar = c(4, 4, 2.7, 1))
-par(mfcol = c(1, 2))
-plot(bgs_height$age[bgs_height$girl == 0],
-     bgs_height$hght[bgs_height$girl == 0],
-     ylab = "height", xlab = "age", type = "n", pch = 4,
-     ylim = c(49, 110), main = "Boy")
-for (i in blist){
-  lines(bgs_height$age[bgs_height$id == i], fitted(pwmodel)[bgs_height$id == i])
-}
-predc <- 53.87401 + 2.96633 * bgs_height$age1 + (-0.08166) * (bgs_height$age1^2) + 0.87430 * bgs_height$age2
-lines(bgs_height$age[bgs_height$id == blist[1]],
-      predc[bgs_height$id == blist[1]], lwd = 4, col = "red", type = "b")
-abline(v = 12, col = "blue", lty = 2, lwd = 1)
-
-plot(bgs_height$age[bgs_height$girl == 1],
-     bgs_height$hght[bgs_height$girl == 1],
-     ylab = "height", xlab = "age", type = "n", pch = 4,
-     ylim = c(49, 110), main = "Girl")
-for (i in glist){
-  lines(bgs_height$age[bgs_height$id == i], fitted(pwmodel)[bgs_height$id == i])
-}
-predc <- (53.87401-4.44039) + (2.96633 + 0.43656) * bgs_height$age1 + (-0.08166 -0.02494) * (bgs_height$age1^2) + (0.87430-0.04414) * bgs_height$age2
-
-lines(bgs_height$age[bgs_height$id == glist[1]],
-      predc[bgs_height$id == glist[1]], lwd = 4, col = "red", type = "b")
-abline(v = 12, col = "blue", lty = 2, lwd = 1)
+#| label: piecewise-trajectories
+#| fig-alt: "Participant-specific and population piecewise growth curves by sex."
+#| fig-width: 9
+#| fig-height: 4
+ggplot(piecewise_fit, aes(age, hght, group = id)) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(data = distinct(piecewise_fit, sex, age, .fixed),
+            aes(y = .fixed, group = sex), colour = "#B7472A", linewidth = 1.1) +
+  geom_vline(xintercept = 12, linetype = "dashed", colour = "#366A97") +
+  facet_wrap(vars(sex)) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)") +
+  theme_minimal()
 ```
 
 

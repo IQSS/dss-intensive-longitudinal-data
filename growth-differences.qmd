@@ -109,22 +109,20 @@ As before, the longitudinal data are organized in the long format with multiple 
 *Load the packages we will need*
 
 ```{r}
-#| results: 'hide'
 library(nlme)
+library(tidyverse)
+library(broom.mixed)
 ```
 
 
 *Load the time course data and create another grouping variable*
 
 ```{r}
-#set file path for data file
-filepath <- "data/time.csv"
-#read in the .csv file
-time <- read.csv(filepath, header = TRUE)
-#create another grouping variable
-time$control <- 1 - (time$treatment)
+read_csv("data/time.csv", show_col_types = FALSE) |>
+  mutate(control = 1 - treatment) ->
+time
 
-head(time, 20)
+slice_head(time, n = 20)
 ```
 
 
@@ -370,92 +368,58 @@ We can visualize the results about group differences in the means, variances and
 *Set up dataset with id, treatment status, and the EB estimates of slopes and intercepts. Print out the first 10 cases.*
 
 ```{r}
-cfs <- ranef(mg4.approach1.nlme)
-names(cfs) <- c("ebintercept_T", "ebslope_T", "ebintercept_C", "ebslope_C")
-cfs$id <- unique(time$id) #Add in id numbers
-#create a upper-level data frame with treatment status
-cfs$treatment <- aggregate(treatment ~ id, data = time, mean)[, 2]
+tidy(mg4.approach1.nlme, effects = "fixed") |>
+  select(term, estimate) |>
+  deframe() ->
+fixed
 
-#Add the fixed effects to the EBLUPs
-cfs$intercept_T <- (2.8425160 + cfs$ebintercept_T)
-cfs$slope_T <- (1.6567247 + cfs$ebslope_T)
-cfs$intercept_C <- (2.8990085 + cfs$ebintercept_C)
-cfs$slope_C <- (0.7351393 + cfs$ebslope_C)
+tidy(mg4.approach1.nlme, effects = "ran_vals") |>
+  transmute(id = as.integer(level), term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  left_join(distinct(time, id, treatment), by = "id", relationship = "one-to-one") |>
+  transmute(id, treatment,
+            intercept = if_else(treatment == 1, fixed[["beta_1_T"]] + d_1i_T,
+                                fixed[["beta_1_C"]] + d_1i_C),
+            slope = if_else(treatment == 1, fixed[["beta_2_T"]] + d_2i_T,
+                            fixed[["beta_2_C"]] + d_2i_C)) ->
+person_coefs
 
-head(cfs, 10)
+slice_head(person_coefs, n = 10)
 ```
 
 
-*Create separate dataset for treatment and control group, calculate predictions, and sort it*
+*Join the participant coefficients to the weekly scores and calculate individual and group-average predictions*
 
 ```{r}
-my_data <- merge(time, cfs, all = TRUE, by = "id")
-my_data$treatment <- my_data$treatment.x
-
-control_data <- my_data[my_data$treatment == 0, ]
-treatment_data <- my_data[my_data$treatment == 1, ]
-
-control_data$pred1_C <- (control_data$intercept_C +
-                           control_data$slope_C * control_data$time01)
-treatment_data$pred1_T <- (treatment_data$intercept_T +
-                             treatment_data$slope_T * treatment_data$time01)
-
-#Sort the dataset by slope, id, and time
-ord_control_data <- control_data[order(control_data$slope_C,
-                                       control_data$id, control_data$time01), ]
-
-ord_treatment_data <- treatment_data[order(treatment_data$slope_T,
-                                           treatment_data$id, treatment_data$time01), ]
+time |>
+  left_join(person_coefs, by = c("id", "treatment"), relationship = "many-to-one") |>
+  mutate(individual = intercept + slope * time01,
+         population = if_else(treatment == 1, fixed[["beta_1_T"]] + fixed[["beta_2_T"]] * time01,
+                              fixed[["beta_1_C"]] + fixed[["beta_2_C"]] * time01),
+         arm = factor(treatment, levels = 0:1, labels = c("Control", "Treatment"))) |>
+  arrange(arm, slope, id, time) ->
+growth_lines
 ```
 
 
 *Spaghetti plots for control group and treatment group and their respective representative after multilevel model*
 
 ```{r}
-#| fig-width: 8
-#| fig-height: 6
-par(mfcol = c(1, 2))
-par(lwd = 2)
-
-#Control Group
-plot(control_data$time, control_data$intimacy,
-     ylab = "intimacy", xlab = "week", type = "p",
-     ylim = c(0, 8), main = "Control group")
-for (i in cfs$id[cfs$treatment == 0]){
-  lines(ord_control_data$time[ord_control_data$id == i],
-        ord_control_data$pred1_C[ord_control_data$id == i], lwd = 0.5)
-}
-
-fixed_pred_a <- (2.8990085 + 0.7351393 * control_data$time01)
-
-points(control_data$time[control_data$id == 12],
-       control_data$intimacy[control_data$id == 12], col = "blue", pch = 19)
-
-lines(ord_control_data$time[ord_control_data$id == 12],
-      ord_control_data$pred1_C[ord_control_data$id == 12], col = "blue",
-      lwd = 5)
-
-lines(control_data$time, fixed_pred_a, col = "red", lwd = 5)
-
-#Treatment Group
-plot(treatment_data$time, treatment_data$intimacy,
-     ylab = "intimacy", xlab = "week", type = "p",
-     ylim = c(0, 8), main = "Treatment group")
-for (i in cfs$id[cfs$treatment == 1]){
-  lines(ord_treatment_data$time[ord_treatment_data$id == i], 
-        ord_treatment_data$pred1_T[ord_treatment_data$id == i], lwd = 0.5)
-}
-
-fixed_pred_b <- (2.8425160 + 1.6567247 * treatment_data$time01)
-
-points(treatment_data$time[treatment_data$id == 26],
-       treatment_data$intimacy[treatment_data$id == 26], col = "blue", pch = 19)
-
-lines(ord_treatment_data$time[ord_treatment_data$id == 26],
-      ord_treatment_data$pred1_T[ord_treatment_data$id == 26], col = "blue",
-      lwd = 5)
-
-lines(treatment_data$time, fixed_pred_b, col = "red", lwd = 5)
+#| label: multiple-group-trajectories
+#| fig-alt: "Weekly trajectories by treatment group, highlighting the group average and a representative participant."
+#| fig-width: 9
+#| fig-height: 4
+examples <- filter(growth_lines, id %in% c(12, 26))
+ggplot(growth_lines, aes(time, intimacy, group = id)) +
+  geom_point(colour = "grey70", alpha = 0.5, size = 0.8) +
+  geom_line(aes(y = individual), colour = "grey45", linewidth = 0.4) +
+  geom_line(data = distinct(growth_lines, arm, time, population),
+            aes(y = population, group = arm), colour = "#B7472A", linewidth = 1.2) +
+  geom_point(data = examples, colour = "#24648A", size = 1.4) +
+  geom_line(data = examples, aes(y = individual), colour = "#24648A", linewidth = 0.9) +
+  facet_wrap(vars(arm)) +
+  labs(x = "Week", y = "Intimacy") +
+  theme_minimal()
 ```
 
 
@@ -465,7 +429,7 @@ We get an interesting result that the treatment group has a larger extent of flu
 
 ## Growth Mixture Modeling for Group Differences
 
-The comparisons and plots below show the original tutorial’s saved results. Download the R scripts for [latent class growth analysis](models/lcga.R), [random intercepts](models/gmm-intercept.R), or [random intercepts and slopes](models/gmm-slope.R) to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
+The model comparisons use the author’s saved results. The plots use the class assignments and model specification for those fits. Download the R scripts for [latent class growth analysis](models/lcga.R), [random intercepts](models/gmm-intercept.R), or [random intercepts and slopes](models/gmm-slope.R) to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
 
 The key distinction between the growth mixture model (latent class model is its specific cases) and the multiple groups model is whether or not the grouping variable is known a priori (Ram & Grimm, 2009). In the multiple-groups framework, the grouping variable is known ahead of time. It is in the datafile, and it can be used to identify the cases that belong to each group. In contrast, for the growth mixture model, the grouping variable is inferred from differences manifested in the growth patterns. These models attempt to recover the grouping variable by pulling apart the sample in the way that maximize between-group/class differences and minimize within-group/class differences.  
 
@@ -570,12 +534,7 @@ library(lcmm)
 *Load the time course data*
 
 ```{r}
-#set file path for data file
-filepath <- "data/time.csv"
-#read in the .csv file
-time <- read.csv(filepath, header = TRUE)
-
-head(time, 20)
+slice_head(time, n = 20)
 ```
 
 
@@ -754,128 +713,84 @@ We plot the growth trajectories for 2 and 3 latent classes derived from the grow
 
 *Load the packages we will need*
 
-```{r}
-#| reference: cell-27-1
-library(ggplot2)
-```
+Download the saved probabilities for the [two-class model](data/mixture-classes-2.csv) and the [three-class model](data/mixture-classes-3.csv). Each table contains all 50 participants. After a refit, the same table is available as `as_tibble(gmm2_2$pprob)` or `as_tibble(gmm2_3$pprob)`. The ID column links each person’s most likely class to their weekly scores.
 
 ```{r}
-#| reference: cell-27-2
 library(gridExtra)
+
+read_csv("data/mixture-classes-2.csv", show_col_types = FALSE) ->
+posterior_two
+read_csv("data/mixture-classes-3.csv", show_col_types = FALSE) ->
+posterior_three
+
+list(two = posterior_two, three = posterior_three) |>
+  list_rbind(names_to = "model") |>
+  pivot_longer(starts_with("prob"), names_to = "candidate", names_prefix = "prob",
+               names_transform = list(candidate = as.integer), values_to = "probability") ->
+class_probabilities
+
+# Average probability of each possible class, grouped by the class actually assigned.
+class_probabilities |>
+  summarise(mean_probability = mean(probability), .by = c(model, class, candidate)) |>
+  pivot_wider(names_from = candidate, values_from = mean_probability, names_prefix = "class_")
+
+# Confidence in the assigned class and percentage exceeding each threshold.
+class_probabilities |>
+  filter(class == candidate) |>
+  summarise(n = n(), minimum = min(probability), q25 = quantile(probability, 0.25),
+            median = median(probability), mean = mean(probability),
+            q75 = quantile(probability, 0.75), maximum = max(probability),
+            across(probability, list(over_70 = ~ 100 * mean(.x > 0.7),
+                                     over_80 = ~ 100 * mean(.x > 0.8),
+                                     over_90 = ~ 100 * mean(.x > 0.9)), .names = "{.fn}"),
+            .by = c(model, class)) |>
+  mutate(class_percent = 100 * n / sum(n), .by = model)
 ```
 
-
-*2 latent classes*
+*Compare observed and smoothed trajectories by assigned class*
 
 ```{r}
-#| fig-width: 8
-#| reference: cell-28-1
-postprob(gmm2_2)
+plot_classes <- function(posterior) {
+  time |>
+    left_join(select(posterior, id, class), by = "id", relationship = "many-to-one") |>
+    mutate(class = factor(class)) ->
+  trajectories
+
+  base <- ggplot(trajectories, aes(time, intimacy, colour = class)) +
+    coord_cartesian(ylim = c(2, 10)) +
+    labs(x = "Week", y = "Intimacy", colour = "Latent class") +
+    theme_minimal() + theme(legend.position = "bottom")
+
+  raw <- base + geom_line(aes(group = id), alpha = 0.45) +
+    geom_smooth(method = "loess", formula = y ~ x, se = FALSE) + labs(title = "Observed")
+  smoothed <- base +
+    geom_smooth(aes(group = id), method = "loess", formula = y ~ x,
+                linewidth = 0.4, alpha = 0.5, se = FALSE) +
+    geom_smooth(method = "loess", formula = y ~ x, se = TRUE) + labs(title = "Smoothed")
+
+  grid.arrange(raw, smoothed, ncol = 2)
+}
 ```
+
+*Two latent classes*
 
 ```{r}
-#| fig-width: 8
-#| reference: cell-28-2
-gmm2_2$pprob
+#| label: two-latent-classes
+#| fig-alt: "Observed and smoothed trajectories colored by assignment to the two latent classes."
+#| fig-width: 9
+#| fig-height: 4
+plot_classes(posterior_two)
 ```
+
+*Three latent classes*
 
 ```{r}
-#| fig-width: 8
-#| reference: cell-28-3
-# look at the post probs closer
-round(summary(as.numeric(gmm2_2$pprob[gmm2_2$pprob[,"class"] == 1, "prob1"])), 2)
+#| label: three-latent-classes
+#| fig-alt: "Observed and smoothed trajectories colored by assignment to the three latent classes."
+#| fig-width: 9
+#| fig-height: 4
+plot_classes(posterior_three)
 ```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-28-4
-round(summary(as.numeric(gmm2_2$pprob[gmm2_2$pprob[,"class"] == 2, "prob2"])), 2)
-```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-28-5
-# pull out who is in which class
-person2 <- as.data.frame(gmm2_2$pprob[, 1:2])
-time$group2 <- factor(person2$class[unlist(lapply(time$id, function(x) which(person2$id == x)))])
-
-# plot check
-p1 <- ggplot(time, aes(time, intimacy, group = id, colour = group2)) +
-  geom_line() +
-  geom_smooth(aes(group = group2), method = "loess", linewidth = 2, se = F)  +
-  scale_y_continuous(limits = c(2, 10)) +
-  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Raw") +
-  theme(legend.position = "bottom")
-
-p2 <- ggplot(time, aes(time, intimacy, group = id, colour = group2)) +
-  geom_smooth(aes(group = id, colour = group2), linewidth = 0.5, se = F) +
-  geom_smooth(aes(group = group2), method = "loess", linewidth = 2, se = T)  +
-  scale_y_continuous(limits = c(2, 10)) +
-  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Smoothed")+
-  theme(legend.position = "bottom")
-
-grid.arrange(p1, p2, ncol = 2, top = "2 Latent Classes")
-```
-
-
-*3 latent classes*
-
-```{r}
-#| fig-width: 8
-#| reference: cell-29-1
-postprob(gmm2_3)
-```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-29-2
-gmm2_3$pprob
-```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-29-3
-# look at the post probs closer
-round(summary(as.numeric(gmm2_3$pprob[gmm2_3$pprob[,"class"] == 1, "prob1"])), 2)
-```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-29-4
-round(summary(as.numeric(gmm2_3$pprob[gmm2_3$pprob[,"class"] == 2, "prob2"])), 2)
-```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-29-5
-round(summary(as.numeric(gmm2_3$pprob[gmm2_3$pprob[,"class"] == 3, "prob3"])), 2)
-```
-
-```{r}
-#| fig-width: 8
-#| reference: cell-29-6
-# pull out who is in which class
-person3 <- as.data.frame(gmm2_3$pprob[, 1:2])
-time$group3 <- factor(person3$class[unlist(lapply(time$id, function(x) which(person3$id == x)))])
-
-# plot check
-p1 <- ggplot(time, aes(time, intimacy, group = id, colour = group3)) +
-  geom_line() +
-  geom_smooth(aes(group = group3), method = "loess", linewidth = 2, se = F)  +
-  scale_y_continuous(limits = c(2, 10)) +
-  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Raw") +
-  theme(legend.position = "bottom")
-
-p2 <- ggplot(time, aes(time, intimacy, group = id, colour = group3)) +
-  geom_smooth(aes(group = id, colour = group3), linewidth = 0.5, se = F) +
-  geom_smooth(aes(group = group3), method = "loess", linewidth = 2, se = T)  +
-  scale_y_continuous(limits = c(2, 10)) +
-  labs(x = "week", y = "intimacy", colour = "Latent Class", title = "Smoothed")+
-  theme(legend.position = "bottom")
-
-grid.arrange(p1, p2, ncol = 2, top = "3 Latent Classes")
-```
-
 
 We can see from the plot of 2 latent classes that the growth curve of each class is visually easy to distinguish from each other. This confirms that a 2-class growth mixture random intercept and slope model is a viable choice. From the 3-class plot, we can see that the average growth trajectories of class 1 and class 3 are similar to each other in most part.   
 
@@ -890,13 +805,45 @@ An important first check is whether there are any out-of-bound parameter estimat
 #### Visualize results of this model
 ##### Visualize residuals
 
-We first show the residual diagnostics of the model. The linear regression assumptions—homogeneity and normality in model residuals—are not severely violated. 
+Use the [residual and prediction data](data/mixture-diagnostics.csv) for the two-class fit to compare marginal and subject-specific diagnostics. The linear regression assumptions—homogeneity and normality in model residuals—are not severely violated.
 
 *Plot the residuals*
 
 ```{r}
-#| reference: cell-30-1
-plot(gmm2_2, cex.main = 0.8)
+#| label: mixture-residuals
+#| fig-alt: "Residual versus fitted and normal quantile plots for marginal and participant-specific predictions."
+#| fig-width: 9
+#| fig-height: 7
+# After a refit, use as_tibble(gmm2_2$pred) for the same five columns.
+read_csv("data/mixture-diagnostics.csv", show_col_types = FALSE) |>
+  pivot_longer(c(pred_m, resid_m, pred_ss, resid_ss),
+               names_to = c(".value", "prediction"), names_pattern = "(pred|resid)_(m|ss)") |>
+  mutate(prediction = recode(prediction, m = "Marginal", ss = "Subject-specific")) ->
+diagnostics
+
+ggplot(diagnostics, aes(pred, resid)) +
+  geom_hline(yintercept = 0, colour = "grey55") +
+  geom_point(alpha = 0.35, size = 0.8) +
+  facet_wrap(vars(prediction), scales = "free") +
+  labs(x = "Predicted intimacy", y = "Residual") + theme_minimal() ->
+scatter
+
+diagnostics |>
+  arrange(prediction, resid) |>
+  mutate(p = (row_number() - 0.375) / (n() + 0.25), theoretical = qnorm(p),
+         standardized = (resid - mean(resid)) / sd(resid),
+         band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical), .by = prediction) |>
+  ggplot(aes(theoretical, standardized)) +
+  geom_ribbon(aes(ymin = theoretical - band, ymax = theoretical + band),
+              fill = "grey85") +
+  geom_abline(slope = 1, intercept = 0, colour = "grey50") +
+  geom_point(alpha = 0.45, size = 0.8) +
+  facet_wrap(vars(prediction)) +
+  labs(x = "Theoretical normal quantile", y = "Standardized residual") +
+  theme_minimal() ->
+qq
+
+grid.arrange(scatter, qq, nrow = 2)
 ```
 
 
