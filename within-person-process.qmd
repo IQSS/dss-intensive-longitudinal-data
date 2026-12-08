@@ -123,11 +123,14 @@ We generate a line plot of intimacy across all weeks for each of the subjects in
 process |>
   filter(relqual == 0) |>
   ggplot(aes(time, intimacy)) +
-  geom_line(colour = "#306786", linewidth = 0.4) +
-  facet_wrap(vars(id), ncol = 6, labeller = label_both) +
-  coord_cartesian(ylim = c(0, 10)) +
-  labs(x = "Diary day", y = "Intimacy", title = "Low relationship quality") +
-  theme_minimal(base_size = 10)
+    geom_line(colour = "#306786", linewidth = 0.4) +
+    facet_wrap(vars(id), ncol = 6, labeller = label_both) +
+    coord_cartesian(ylim = c(0, 10)) +
+    labs(
+      x = "Diary day", y = "Intimacy",
+      title = "Low relationship quality"
+    ) +
+    theme_minimal(base_size = 10)
 ```
 
 
@@ -142,11 +145,14 @@ We then generate a line plot of intimacy across all weeks for each of the subjec
 process |>
   filter(relqual == 1) |>
   ggplot(aes(time, intimacy)) +
-  geom_line(colour = "#306786", linewidth = 0.4) +
-  facet_wrap(vars(id), ncol = 8, labeller = label_both) +
-  coord_cartesian(ylim = c(0, 10)) +
-  labs(x = "Diary day", y = "Intimacy", title = "High relationship quality") +
-  theme_minimal(base_size = 10)
+    geom_line(colour = "#306786", linewidth = 0.4) +
+    facet_wrap(vars(id), ncol = 8, labeller = label_both) +
+    coord_cartesian(ylim = c(0, 10)) +
+    labs(
+      x = "Diary day", y = "Intimacy",
+      title = "High relationship quality"
+    ) +
+    theme_minimal(base_size = 10)
 ```
 
 
@@ -163,11 +169,14 @@ We generate panel time course plots for conflict for the low relationship qualit
 process |>
   filter(relqual == 0) |>
   ggplot(aes(time, conflict)) +
-  geom_line(colour = "#306786", linewidth = 0.4) +
-  facet_wrap(vars(id), ncol = 6, labeller = label_both) +
-  scale_y_continuous(breaks = 0:1) +
-  labs(x = "Diary day", y = "Conflict", title = "Low relationship quality") +
-  theme_minimal(base_size = 10)
+    geom_line(colour = "#306786", linewidth = 0.4) +
+    facet_wrap(vars(id), ncol = 6, labeller = label_both) +
+    scale_y_continuous(breaks = 0:1) +
+    labs(
+      x = "Diary day", y = "Conflict",
+      title = "Low relationship quality"
+    ) +
+    theme_minimal(base_size = 10)
 ```
 
 
@@ -182,11 +191,14 @@ We then generate panel time course plots for conflict for the high relationship 
 process |>
   filter(relqual == 1) |>
   ggplot(aes(time, conflict)) +
-  geom_line(colour = "#306786", linewidth = 0.4) +
-  facet_wrap(vars(id), ncol = 8, labeller = label_both) +
-  scale_y_continuous(breaks = 0:1) +
-  labs(x = "Diary day", y = "Conflict", title = "High relationship quality") +
-  theme_minimal(base_size = 10)
+    geom_line(colour = "#306786", linewidth = 0.4) +
+    facet_wrap(vars(id), ncol = 8, labeller = label_both) +
+    scale_y_continuous(breaks = 0:1) +
+    labs(
+      x = "Diary day", y = "Conflict",
+      title = "High relationship quality"
+    ) +
+    theme_minimal(base_size = 10)
 ```
 
 
@@ -196,8 +208,10 @@ In addition to basic detection of errors and monotonic time trends, panel plots 
 
 
 ```{r}
-cpmodel <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
-               data = process, random = ~confcw | id, correlation = corAR1())
+cpmodel <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process, random = ~confcw | id, correlation = corAR1()
+)
 tidy(cpmodel, effects = c("fixed", "ran_pars"))
 ```
 
@@ -217,18 +231,26 @@ What does the model predict for the same person on a day with conflict and a day
 
 ```{r}
 conflict_profiles <- function(model, people) {
-  # Two predictions per person at the same time and between-person conflict level.
+  # Hold time and between-person conflict fixed for both predictions.
   expand_grid(people, conflict = 0:1) |>
     mutate(time7c = 0, confcb = 0, confcw = conflict) ->
   grid
 
   grid |>
-    mutate(individual = as.numeric(predict(model, newdata = grid)),
-           population = as.numeric(predict(model, newdata = grid, level = 0))) |>
+    mutate(
+      individual = as.numeric(predict(model, newdata = grid)),
+      population = as.numeric(predict(model, newdata = grid, level = 0))
+    ) |>
     select(id, quality, conflict, individual, population) |>
-    pivot_wider(names_from = conflict, values_from = c(individual, population)) |>
-    transmute(id, quality, intercept = individual_0, slope = individual_1 - individual_0,
-              fixed_intercept = population_0, fixed_slope = population_1 - population_0)
+    pivot_wider(
+      names_from = conflict, values_from = c(individual, population)
+    ) |>
+    transmute(
+      id, quality,
+      intercept = individual_0, slope = individual_1 - individual_0,
+      fixed_intercept = population_0,
+      fixed_slope = population_1 - population_0
+    )
 }
 ```
 
@@ -236,10 +258,12 @@ conflict_profiles <- function(model, people) {
 diary_predictions <- function(diary, profiles) {
   diary |>
     left_join(profiles, by = "id", relationship = "many-to-one") |>
-    mutate(predicted = intercept + slope * conflict,
-           typical = fixed_intercept + fixed_slope * conflict,
-           quality = factor(quality, levels = 0:1, labels = c("Low", "High")),
-           panel = fct_reorder(sprintf("ID %s: %.2f", id, slope), slope)) |>
+    mutate(
+      predicted = intercept + slope * conflict,
+      typical = fixed_intercept + fixed_slope * conflict,
+      quality = factor(quality, levels = 0:1, labels = c("Low", "High")),
+      panel = fct_reorder(sprintf("ID %s: %.2f", id, slope), slope)
+    ) |>
     arrange(quality, slope, id, conflict)
 }
 
@@ -265,8 +289,11 @@ augment(cpmodel, data = process) |>
 plot_conflict_panels <- function(rows, columns = 6) {
   ggplot(rows, aes(conflict, intimacy)) +
     geom_point(colour = "grey40", alpha = 0.45, size = 1) +
-    geom_line(data = distinct(rows, panel, conflict, predicted),
-              aes(y = predicted, group = panel), colour = "#B7472A", linewidth = 0.75) +
+    geom_line(
+      data = distinct(rows, panel, conflict, predicted),
+      aes(y = predicted, group = panel),
+      colour = "#B7472A", linewidth = 0.75
+    ) +
     facet_wrap(vars(panel), ncol = columns) +
     scale_x_continuous(breaks = 0:1) +
     coord_cartesian(ylim = c(0, 10)) +
@@ -278,11 +305,16 @@ plot_conflict_lines <- function(rows, show_observations = FALSE) {
   individual_lines <- distinct(rows, id, quality, conflict, predicted)
   population_lines <- distinct(rows, quality, conflict, typical)
   ggplot(rows, aes(conflict, intimacy)) +
-    (if (show_observations) geom_point(colour = "grey55", size = 1, alpha = 0.35)) +
-    geom_line(data = individual_lines, aes(y = predicted, group = id),
-              colour = "grey50", linewidth = 0.5) +
-    geom_line(data = population_lines, aes(y = typical, group = quality),
-              colour = "#B7472A", linewidth = 1.2) +
+    (if (show_observations)
+      geom_point(colour = "grey55", size = 1, alpha = 0.35)) +
+    geom_line(
+      data = individual_lines, aes(y = predicted, group = id),
+      colour = "grey50", linewidth = 0.5
+    ) +
+    geom_line(
+      data = population_lines, aes(y = typical, group = quality),
+      colour = "#B7472A", linewidth = 1.2
+    ) +
     facet_wrap(vars(quality), labeller = label_both) +
     scale_x_continuous(breaks = 0:1) +
     labs(x = "Conflict today (0 = no, 1 = yes)", y = "Intimacy") +
@@ -330,8 +362,11 @@ Compare the slope distribution within each group, then inspect the participants 
 
 ```{r}
 diary_profiles |>
-  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
-          slope = quantile(slope, percentile / 100, names = FALSE), .by = quality)
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    slope = quantile(slope, percentile / 100, names = FALSE),
+    .by = quality
+  )
 ```
 
 ```{r}
@@ -380,7 +415,9 @@ read_csv("data/cfs_1.csv", show_col_types = FALSE) |>
   select(id, group) ->
 membership
 
-stopifnot(nrow(anti_join(distinct(process, id), membership, by = "id")) == 0)
+stopifnot(
+  nrow(anti_join(distinct(process, id), membership, by = "id")) == 0
+)
 process |>
   left_join(membership, by = "id", relationship = "many-to-one") ->
 process3level_1
@@ -390,10 +427,13 @@ process3level_1
 
 ```{r}
 #| reference: cell-22-1
-model3level_1_diag <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual, data = process3level_1, 
-                       random = list(group = pdDiag(~ confcw * relqual), id = ~ confcw), 
-                       method = "REML",
-                       correlation = corAR1())
+model3level_1_diag <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process3level_1,
+  random = list(group = pdDiag(~ confcw * relqual), id = ~ confcw),
+  method = "REML",
+  correlation = corAR1()
+)
 summary(model3level_1_diag)
 ```
 
@@ -405,11 +445,17 @@ To allow for separate covariances in each relationship quality condition we upda
 
 ```{r}
 #| reference: cell-23-1
-model3level_1_h <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual, data = process3level_1, 
-                          random = list(group = pdBlocked(list(~ confcw, ~0 + relqual + confcw:relqual)), id = ~ confcw), 
-                          method = "REML",
-                          correlation = corAR1())
-summary(model3level_1_h)
+model3level_1_h <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process3level_1,
+  random = list(
+    group = pdBlocked(list(~ confcw, ~0 + relqual + confcw:relqual)),
+    id = ~ confcw
+  ),
+  method = "REML",
+  correlation = corAR1())
+  summary(model3level_1_h
+)
 ```
 
 
@@ -418,11 +464,17 @@ Of course, we could also estimate all six covariances at level 3. We fit this mo
 
 ```{r}
 #| reference: cell-24-1
-model3level_1_f <- lme(fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual, data = process3level_1, 
-                       random = list(group = ~ confcw * relqual, id = ~ confcw), 
-                       method = "REML",
-                       control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim", optimMethod = "L-BFGS-B"),
-                       correlation = corAR1())
+model3level_1_f <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process3level_1,
+  random = list(group = ~ confcw * relqual, id = ~ confcw),
+  method = "REML",
+  control = list(
+    msMaxIter = 1000, msMaxEval = 1000,
+    opt = "optim", optimMethod = "L-BFGS-B"
+  ),
+  correlation = corAR1()
+)
 ```
 
 ```{r}
@@ -504,8 +556,11 @@ Compare the slope distribution within each group, then inspect the participants 
 ```{r}
 #| eval: !expr have_groups
 profiles_1 |>
-  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
-          slope = quantile(slope, percentile / 100, names = FALSE), .by = quality)
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    slope = quantile(slope, percentile / 100, names = FALSE),
+    .by = quality
+  )
 ```
 
 ```{r}
@@ -537,7 +592,10 @@ lines_1 |>
 #| fig-height: 4
 #| eval: !expr have_groups
 lines_1 |>
-  filter(id %in% c(48, 45, 26, 28, 46, 41, 21, 11, 59, 61, 55, 15, 29, 31)) |>
+  filter(id %in% c(
+    48, 45, 26, 28, 46, 41, 21,
+    11, 59, 61, 55, 15, 29, 31
+  )) |>
   plot_conflict_lines(show_observations = TRUE)
 ```
 
@@ -554,8 +612,11 @@ assigned_people |>
   distinct(id, group, relqual_a) ->
 membership_2
 
-stopifnot(nrow(anti_join(membership_2, assigned_groups, by = c("group", "relqual_a"))) == 0,
-          nrow(anti_join(distinct(process, id), membership_2, by = "id")) == 0)
+stopifnot(
+  nrow(anti_join(membership_2, assigned_groups,
+                 by = c("group", "relqual_a"))) == 0,
+  nrow(anti_join(distinct(process, id), membership_2, by = "id")) == 0
+)
 process |>
   left_join(membership_2, by = "id", relationship = "many-to-one") ->
 process3level_2
@@ -566,10 +627,13 @@ Here randomization (treatment is having a low or high relationship quality) is a
 
 ```{r}
 #| reference: cell-41-1
-model3level_2 <- lme(fixed = intimacy ~ time7c + confcw * relqual_a + confcb * relqual_a, data = process3level_2,
-                       random = list(group = ~ confcw, id = ~ confcw),
-                       control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim"),
-                       correlation = corAR1())
+model3level_2 <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual_a + confcb * relqual_a,
+  data = process3level_2,
+  random = list(group = ~ confcw, id = ~ confcw),
+  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim"),
+  correlation = corAR1()
+)
 summary(model3level_2)
 ```
 
@@ -635,8 +699,11 @@ Compare the slope distribution within each group, then inspect the participants 
 ```{r}
 #| eval: !expr have_treatment
 profiles_2 |>
-  reframe(percentile = c(0, 5, 25, 50, 75, 95, 100),
-          slope = quantile(slope, percentile / 100, names = FALSE), .by = quality)
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    slope = quantile(slope, percentile / 100, names = FALSE),
+    .by = quality
+  )
 ```
 
 ```{r}
@@ -668,7 +735,10 @@ lines_2 |>
 #| fig-height: 4
 #| eval: !expr have_treatment
 lines_2 |>
-  filter(id %in% c(48, 58, 66, 10, 37, 21, 31, 38, 59, 8, 46, 33, 12, 3)) |>
+  filter(id %in% c(
+    48, 58, 66, 10, 37, 21, 31,
+    38, 59, 8, 46, 33, 12, 3
+  )) |>
   plot_conflict_lines(show_observations = TRUE)
 ```
 

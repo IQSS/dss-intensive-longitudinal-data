@@ -2,7 +2,7 @@
 title: "Stata Appendix: Within-Person Processes"
 ---
 
-Run these commands in order from the project directory. The figures are from the original Stata tutorial. [Return to Chapter 3](within-person-process.qmd).
+Run these commands in order in a do-file from the project directory. The figures are from the original Stata tutorial. [Return to Chapter 3](within-person-process.qmd).
 
 ## Daily conflict and intimacy example
 ### Visualize data before analysis
@@ -21,7 +21,11 @@ save "stata-process-output/process.dta", replace
 *Panel Plots for Intimacy for the Low Relationship Quality Group*
 
 ```stata
-twoway connect intimacy time if relqual == 0, by(id, note("") title(Low Relationship Quality)) scheme(s1mono) xtitle(Time in Weeks) ytitle(Intimacy) msize(small) ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+twoway connect intimacy time if relqual == 0, ///
+    by(id, note("") title(Low Relationship Quality)) ///
+    scheme(s1mono) ///
+    xtitle(Time in Weeks) ytitle(Intimacy) msize(small) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/intimacy_low.gph", replace
 graph export "stata-process-output/intimacy_low.svg", replace
 ```
@@ -31,7 +35,11 @@ graph export "stata-process-output/intimacy_low.svg", replace
 *Panel Plots for Intimacy for the High Relationship Quality Group*
 
 ```stata
-twoway connect intimacy time if relqual == 1, by(id, note("") title(High Relationship Quality)) scheme(s1mono) xtitle(Time in Weeks) ytitle(Intimacy) msize(small) ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+twoway connect intimacy time if relqual == 1, ///
+    by(id, note("") title(High Relationship Quality)) ///
+    scheme(s1mono) ///
+    xtitle(Time in Weeks) ytitle(Intimacy) msize(small) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/intimacy_high.gph", replace
 graph export "stata-process-output/intimacy_high.svg", replace
 ```
@@ -41,7 +49,10 @@ graph export "stata-process-output/intimacy_high.svg", replace
 *Panel Plots for Low and High Quality Group Combined*
 
 ```stata
-graph combine "stata-process-output/intimacy_low.gph" "stata-process-output/intimacy_high.gph", scheme(s1mono) row(2) xsize(5) ysize(10)
+graph combine ///
+    "stata-process-output/intimacy_low.gph" ///
+    "stata-process-output/intimacy_high.gph", ///
+    scheme(s1mono) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/combined.gph", replace
 graph export "stata-process-output/combined.svg", replace
 ```
@@ -51,7 +62,11 @@ graph export "stata-process-output/combined.svg", replace
 *Panel Plots for Conflict for the Low Relationship Quality Group*
 
 ```stata
-twoway connect conflict time if relqual == 0, by(id, note("") title(Low Relationship Quality)) scheme(s1mono) xtitle(Time in Weeks) ytitle(Conflict) msize(small) ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+twoway connect conflict time if relqual == 0, ///
+    by(id, note("") title(Low Relationship Quality)) ///
+    scheme(s1mono) ///
+    xtitle(Time in Weeks) ytitle(Conflict) msize(small) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/conflict_low.gph", replace
 graph export "stata-process-output/conflict_low.svg", replace
 ```
@@ -61,7 +76,11 @@ graph export "stata-process-output/conflict_low.svg", replace
 *Panel Plots for Conflict for the High Relationship Quality Group*
 
 ```stata
-twoway connect conflict time if relqual == 1, by(id, note("") title(High Relationship Quality)) scheme(s1mono) xtitle(Time in Weeks) ytitle(Conflict) msize(small) ylabel(, angle(0) nogrid) xsize(5) ysize(5)
+twoway connect conflict time if relqual == 1, ///
+    by(id, note("") title(High Relationship Quality)) ///
+    scheme(s1mono) ///
+    xtitle(Time in Weeks) ytitle(Conflict) msize(small) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/conflict_high.gph", replace
 graph export "stata-process-output/conflict_high.svg", replace
 ```
@@ -71,7 +90,10 @@ graph export "stata-process-output/conflict_high.svg", replace
 *Panel Plots for Low and High Quality Group Combined*
 
 ```stata
-graph combine "stata-process-output/conflict_low.gph" "stata-process-output/conflict_high.gph", scheme(s1mono) row(2) xsize(5) ysize(10)
+graph combine ///
+    "stata-process-output/conflict_low.gph" ///
+    "stata-process-output/conflict_high.gph", ///
+    scheme(s1mono) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/conflict_combined.gph", replace
 graph export "stata-process-output/conflict_combined.svg", replace
 ```
@@ -83,7 +105,8 @@ graph export "stata-process-output/conflict_combined.svg", replace
 Run mixed effects regression model: xtmixed to produce output on fixed effects and random effects. Note: xtmixed evaluates fixed effects using a z distribution rather than a t distribution. Therefore, p values will be slightly smaller and CIs slightly narrower than those using R.  
 
 ```stata
-mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual || id: confcw, res(ar1, t(time)) cov(un) reml
+mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
+    || id: confcw, res(ar1, t(time)) cov(un) reml
 predict m1, fitted
 save "stata-process-output/process.dta", replace
 ```
@@ -100,7 +123,8 @@ rename b2 ebintercept
 
 generate intercept = 4.53219977 + 0.64726123*relqual + ebintercept 	
 generate slope = -2.01061871 + 1.01641068*relqual + ebslope
-generate intercept_all = 4.53219977 + 0.64726123*relqual + (-0.840930)*confcb + 2.527342*confcb*relqual + ebintercept
+generate intercept_all = 4.53219977 + 0.64726123*relqual ///
+    + (-0.840930)*confcb + 2.527342*confcb*relqual + ebintercept
 ```
 
 *Create predicted values based on within-subject causal model (adjusting for time and removing between-subjects variation). It matches model fitted values.*
@@ -121,7 +145,6 @@ generate pred = intercept + slope*conflict
 ```stata
 sort relqual slope id conflict
 save "stata-process-output/process.dta", replace
-
 ```
 
 #### Panel plots and Spaghetti plots for low relationship quality group and high relationship quality group
@@ -131,7 +154,13 @@ save "stata-process-output/process.dta", replace
 ```stata
 use "stata-process-output/process.dta", clear
 keep if relqual == 0
-twoway scatter intimacy conflict, msize(small) msize(vsmall) mcolor(black) lcolor(black) || line pred conflict, lcolor(black) by(id, note("") title(Low Relationship Quality) legend(off)) scheme(s1mono) xtitle(conflict (0,1)) ytitle(Intimacy) ylabel(, angle(0) nogrid) xsize(5) ysize(5) 	
+twoway scatter intimacy conflict, ///
+    msize(small) msize(vsmall) mcolor(black) lcolor(black) ///
+    || line pred conflict, lcolor(black) ///
+    by(id, note("") title(Low Relationship Quality) legend(off)) ///
+    scheme(s1mono) ///
+    xtitle(conflict (0,1)) ytitle(Intimacy) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/fit_low.gph", replace
 graph export "stata-process-output/fit_low.svg", replace
 ```
@@ -142,7 +171,10 @@ graph export "stata-process-output/fit_low.svg", replace
 
 ```stata
 generate pred2 = 4.53219977 - 2.01061871*conflict
-twoway line pred conflict, connect(ascending) scheme(s1mono) || line  pred2 conflict, lcolor(black) lwidth(vthick) xtitle(Conflict) ytitle(Intimacy)
+twoway line pred conflict, connect(ascending) ///
+    scheme(s1mono) ///
+    || line pred2 conflict, lcolor(black) lwidth(vthick) ///
+    xtitle(Conflict) ytitle(Intimacy)
 graph save "stata-process-output/shrink_low.gph", replace
 graph export "stata-process-output/shrink_low.svg", replace
 ```
@@ -154,7 +186,13 @@ graph export "stata-process-output/shrink_low.svg", replace
 ```stata
 use "stata-process-output/process.dta", clear
 keep if relqual == 1
-twoway scatter intimacy conflict, msize(small) msize(vsmall) mcolor(black) lcolor(black) || line pred conflict, lcolor(black) by(id, note("") title(High Relationship Quality) legend(off)) scheme(s1mono) xtitle(conflict (0,1)) ytitle(Intimacy) ylabel(, angle(0) nogrid) xsize(5) ysize(5) 	
+twoway scatter intimacy conflict, ///
+    msize(small) msize(vsmall) mcolor(black) lcolor(black) ///
+    || line pred conflict, lcolor(black) ///
+    by(id, note("") title(High Relationship Quality) legend(off)) ///
+    scheme(s1mono) ///
+    xtitle(conflict (0,1)) ytitle(Intimacy) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/fit_high.gph", replace
 graph export "stata-process-output/fit_high.svg", replace
 ```
@@ -164,8 +202,12 @@ graph export "stata-process-output/fit_high.svg", replace
 *Spaghetti Plots for High Relationship Quality Groups*
 
 ```stata
-generate pred3 = (4.53219977 + 0.64726123) + (- 2.01061871 + 1.01641068)*conflict
-twoway line pred conflict, connect(ascending) scheme(s1mono) || line pred3 conflict, lcolor(black) lwidth(vthick) xtitle(Conflict) ytitle(Intimacy)
+generate pred3 = (4.53219977 + 0.64726123) ///
+    + (- 2.01061871 + 1.01641068)*conflict
+twoway line pred conflict, connect(ascending) ///
+    scheme(s1mono) ///
+    || line pred3 conflict, lcolor(black) lwidth(vthick) ///
+    xtitle(Conflict) ytitle(Intimacy)
 graph save "stata-process-output/shrink_high.gph", replace
 graph export "stata-process-output/shrink_high.svg", replace
 ```
@@ -175,7 +217,10 @@ graph export "stata-process-output/shrink_high.svg", replace
 *Actual and Model-Predicted Causal Process: Combined Groups*
 
 ```stata
-graph combine "stata-process-output/fit_low.gph" "stata-process-output/fit_high.gph", scheme(s1mono) row(2) xsize(5) ysize(10)
+graph combine ///
+    "stata-process-output/fit_low.gph" ///
+    "stata-process-output/fit_high.gph", ///
+    scheme(s1mono) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/fit_combined.gph", replace
 graph export "stata-process-output/fit_combined.svg", replace
 ```
@@ -185,7 +230,10 @@ graph export "stata-process-output/fit_combined.svg", replace
 *Spaghetti Plot of Causal Process: Combined Groups*
 
 ```stata
-graph combine "stata-process-output/shrink_low.gph" "stata-process-output/shrink_high.gph", scheme(s1mono) row(2) xsize(5) ysize(10)
+graph combine ///
+    "stata-process-output/shrink_low.gph" ///
+    "stata-process-output/shrink_high.gph", ///
+    scheme(s1mono) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/shrink_combined.gph", replace
 graph export "stata-process-output/shrink_combined.svg", replace
 ```
@@ -199,7 +247,13 @@ graph export "stata-process-output/shrink_combined.svg", replace
 ```stata
 use "stata-process-output/process.dta", clear
 keep if id == 45 |id == 8 | id == 47 | id == 46 | id == 41
-twoway scatter intimacy conflict, msize(small) msize(vsmall) mcolor(black) lcolor(black) || line pred conflict, lcolor(black) by(id, note("") title(Low Relationship Quality) legend(off)) scheme(s1mono) xtitle(conflict (0,1)) ytitle(Intimacy) ylabel(, angle(0) nogrid) xsize(5) ysize(5) 	
+twoway scatter intimacy conflict, ///
+    msize(small) msize(vsmall) mcolor(black) lcolor(black) ///
+    || line pred conflict, lcolor(black) ///
+    by(id, note("") title(Low Relationship Quality) legend(off)) ///
+    scheme(s1mono) ///
+    xtitle(conflict (0,1)) ytitle(Intimacy) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/quan_fit_low.gph", replace
 graph export "stata-process-output/quan_fit_low.svg", replace
 ```
@@ -210,7 +264,10 @@ graph export "stata-process-output/quan_fit_low.svg", replace
 
 ```stata
 generate pred2 = 4.53219977 - 2.01061871*conflict
-twoway line pred conflict, connect(ascending) scheme(s1mono) || line  pred2 conflict, lcolor(black) lwidth(vthick) xtitle(Conflict) ytitle(Intimacy)
+twoway line pred conflict, connect(ascending) ///
+    scheme(s1mono) ///
+    || line pred2 conflict, lcolor(black) lwidth(vthick) ///
+    xtitle(Conflict) ytitle(Intimacy)
 graph save "stata-process-output/quan_shrink_low.gph", replace
 graph export "stata-process-output/quan_shrink_low.svg", replace
 ```
@@ -222,7 +279,13 @@ graph export "stata-process-output/quan_shrink_low.svg", replace
 ```stata
 use "stata-process-output/process.dta", clear
 keep if id == 59 |id == 5 | id == 14 | id == 24 | id == 29 
-twoway scatter intimacy conflict, msize(small) msize(vsmall) mcolor(black) lcolor(black) || line pred conflict, lcolor(black) by(id, note("") title(High Relationship Quality) legend(off)) scheme(s1mono) xtitle(conflict (0,1)) ytitle(Intimacy) ylabel(, angle(0) nogrid) xsize(5) ysize(5) 	
+twoway scatter intimacy conflict, ///
+    msize(small) msize(vsmall) mcolor(black) lcolor(black) ///
+    || line pred conflict, lcolor(black) ///
+    by(id, note("") title(High Relationship Quality) legend(off)) ///
+    scheme(s1mono) ///
+    xtitle(conflict (0,1)) ytitle(Intimacy) ///
+    ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-process-output/quan_fit_high.gph", replace
 graph export "stata-process-output/quan_fit_high.svg", replace
 ```
@@ -232,8 +295,12 @@ graph export "stata-process-output/quan_fit_high.svg", replace
 *Spaghetti Plots for Selected IDs in High RQ Group after Multilevel Model*
 
 ```stata
-generate pred3 = (4.53219977 + 0.64726123) + (- 2.01061871 + 1.01641068)*conflict
-twoway line pred conflict, connect(ascending) scheme(s1mono) || line pred3 conflict, lcolor(black) lwidth(vthick) xtitle(Conflict) ytitle(Intimacy)
+generate pred3 = (4.53219977 + 0.64726123) ///
+    + (- 2.01061871 + 1.01641068)*conflict
+twoway line pred conflict, connect(ascending) ///
+    scheme(s1mono) ///
+    || line pred3 conflict, lcolor(black) lwidth(vthick) ///
+    xtitle(Conflict) ytitle(Intimacy)
 graph save "stata-process-output/quan_shrink_high.gph", replace
 graph export "stata-process-output/quan_shrink_high.svg", replace
 ```
@@ -243,7 +310,10 @@ graph export "stata-process-output/quan_shrink_high.svg", replace
 *Panel Plots for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model*
 
 ```stata
-graph combine "stata-process-output/quan_fit_low.gph" "stata-process-output/quan_fit_high.gph", scheme(s1mono) row(2) xsize(5) ysize(10)
+graph combine ///
+    "stata-process-output/quan_fit_low.gph" ///
+    "stata-process-output/quan_fit_high.gph", ///
+    scheme(s1mono) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/quan_fit_combined.gph", replace
 graph export "stata-process-output/quan_fit_combined.svg", replace
 ```
@@ -253,7 +323,10 @@ graph export "stata-process-output/quan_fit_combined.svg", replace
 *Spaghetti Plots for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model*
 
 ```stata
-graph combine "stata-process-output/quan_shrink_low.gph" "stata-process-output/quan_shrink_high.gph", scheme(s1mono) row(2) xsize(5) ysize(10)
+graph combine ///
+    "stata-process-output/quan_shrink_low.gph" ///
+    "stata-process-output/quan_shrink_high.gph", ///
+    scheme(s1mono) row(2) xsize(5) ysize(10)
 graph save "stata-process-output/quan_shrink_combined.gph", replace
 graph export "stata-process-output/quan_shrink_combined.svg", replace
 ```
@@ -276,7 +349,10 @@ merge m:1 id using "stata-process-output/cfs_2.dta"
 #### Run causal process model with unstructured variances-covariances of random effects
 
 ```stata
-mixed intimacy c.time7c c.confcw##i.relqual_a c.confcb##i.relqual_a || group: confcw, cov(un) || id: confcw, cov(un) res(ar1, t(time)) reml
+mixed intimacy c.time7c c.confcw##i.relqual_a ///
+    c.confcb##i.relqual_a ///
+    || group: confcw, cov(un) ///
+    || id: confcw, cov(un) res(ar1, t(time)) reml
 ```
 
 ### Randomization at the level-2 person's id
@@ -295,18 +371,25 @@ merge m:1 id using "stata-process-output/cfs_1.dta"
 *No covarances of random effects at level 3*
 
 ```stata
-mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual || group: c.confcw##i.relqual, cov(independent) || id: confcw, cov(un) res(ar1, t(time)) reml
+mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
+    || group: c.confcw##i.relqual, cov(independent) ///
+    || id: confcw, cov(un) res(ar1, t(time)) reml
 ```
 
 *blocked-diagonal random effcts at level 3: allowing for separate covariances in each condition group*
 
 ```stata
 generate relqual_confcw = relqual*confcw
-mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual || group: confcw, cov(un) || group: relqual relqual_confcw, cov(un) noconstant|| id: confcw, cov(un) res(ar1, t(time)) reml
+mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
+    || group: confcw, cov(un) ///
+    || group: relqual relqual_confcw, cov(un) noconstant ///
+    || id: confcw, cov(un) res(ar1, t(time)) reml
 ```
 
 *unstructured covariances of random effects at level 3*	
 
 ```stata
-mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual || group: c.confcw##i.relqual, cov(un) || id: confcw, cov(un) res(ar1, t(time)) reml
+mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
+    || group: c.confcw##i.relqual, cov(un) ///
+    || id: confcw, cov(un) res(ar1, t(time)) reml
 ```

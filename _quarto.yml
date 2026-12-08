@@ -44,9 +44,9 @@ website:
 format:
   dss-theme-html:
     toc-depth: 3
-    code-overflow: scroll
+    code-overflow: wrap
     html-math-method: mathml
-    css: equations.css
+    css: tutorial.css
 
 execute:
   freeze: auto

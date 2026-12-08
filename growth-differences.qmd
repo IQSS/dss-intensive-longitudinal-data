@@ -138,17 +138,18 @@ In this model, the mean intercept and slope are invariant over groups. The laten
 
 
 ```{r}
-mg1.approach1.nlme <- nlme(intimacy ~ treatment *
-                             ((beta_1 + d_1i) + (beta_2 + d_2i) * time01) +
-                             control *
-                               ((beta_1 + d_1i) + (beta_2 + d_2i) * time01),
-                           data = time,
-                           fixed = beta_1 + beta_2 ~ 1,
-                           random = d_1i + d_2i ~ 1,
-                           group = ~id,
-                           start = c(3, 0.7),
-                           correlation = corAR1(form = ~time | id),
-                           control = (list(returnObject = TRUE)))
+mg1.approach1.nlme <- nlme(
+  intimacy ~
+    treatment * ((beta_1 + d_1i) + (beta_2 + d_2i) * time01) +
+    control * ((beta_1 + d_1i) + (beta_2 + d_2i) * time01),
+  data = time,
+  fixed = beta_1 + beta_2 ~ 1,
+  random = d_1i + d_2i ~ 1,
+  group = ~id,
+  start = c(3, 0.7),
+  correlation = corAR1(form = ~time | id),
+  control = (list(returnObject = TRUE))
+)
 
 summary(mg1.approach1.nlme)
 ```
@@ -160,17 +161,18 @@ In this model, each group has its own mean intercept and slope, but the latent v
 
 
 ```{r}
-mg2.approach1.nlme <- nlme(intimacy ~ treatment *
-                             ((beta_1_T + d_1i) + (beta_2_T + d_2i) * time01) +
-                             control *
-                               ((beta_1_C + d_1i) + (beta_2_C + d_2i) * time01),
-                           data = time,
-                           fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~1,
-                           random = d_1i + d_2i ~ 1,
-                           group = ~id,
-                           start = c(3, 0.7, 3, 0.7),
-                           correlation = corAR1(form = ~time | id),
-                           control = (list(returnObject = TRUE)))
+mg2.approach1.nlme <- nlme(
+  intimacy ~
+    treatment * ((beta_1_T + d_1i) + (beta_2_T + d_2i) * time01) +
+    control * ((beta_1_C + d_1i) + (beta_2_C + d_2i) * time01),
+  data = time,
+  fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~ 1,
+  random = d_1i + d_2i ~ 1,
+  group = ~id,
+  start = c(3, 0.7, 3, 0.7),
+  correlation = corAR1(form = ~time | id),
+  control = (list(returnObject = TRUE))
+)
 
 summary(mg2.approach1.nlme)
 ```
@@ -182,18 +184,19 @@ In this model, each group has its own mean intercept and slope. The *random* arg
 
 
 ```{r}
-mg3.approach1.nlme <- nlme(intimacy ~ treatment *
-                             ((beta_1_T + d_1i_T) + (beta_2_T + d_2i_T)*time01)
-                           + control *
-                             ((beta_1_C + d_1i_C) + (beta_2_C + d_2i_C)*time01),
-                           data = time,
-                           fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~1,
-                           random = pdBlocked(list(d_1i_T + d_2i_T ~ 1,
-                                                   d_1i_C + d_2i_C ~ 1)),
-                           group = ~id,
-                           start = c(3, 0.7, 3, 0.7),
-                           correlation = corAR1(form = ~time | id),
-                           control = (list(returnObject = TRUE)))
+mg3.approach1.nlme <- nlme(
+  intimacy ~
+    treatment * ((beta_1_T + d_1i_T) + (beta_2_T + d_2i_T) * time01) +
+    control * ((beta_1_C + d_1i_C) + (beta_2_C + d_2i_C) * time01),
+  data = time,
+  fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~ 1,
+  random = pdBlocked(list(d_1i_T + d_2i_T ~ 1,
+                          d_1i_C + d_2i_C ~ 1)),
+  group = ~id,
+  start = c(3, 0.7, 3, 0.7),
+  correlation = corAR1(form = ~time | id),
+  control = (list(returnObject = TRUE))
+)
 
 summary(mg3.approach1.nlme)
 ```
@@ -205,19 +208,20 @@ In this model, on top of M3, it further allows for the different residual varian
 
 
 ```{r}
-mg4.approach1.nlme <- nlme(intimacy ~ treatment *
-                             ((beta_1_T + d_1i_T) + (beta_2_T + d_2i_T)*time01)+
-                             control *
-                               ((beta_1_C + d_1i_C) + (beta_2_C+d_2i_C)*time01),
-                           data = time,
-                           fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~1,
-                           random = pdBlocked(list(d_1i_T + d_2i_T ~ 1,
-                                                   d_1i_C + d_2i_C ~ 1)),
-                           group = ~id,
-                           start = c(3, 0.7, 3, 0.7),
-                           correlation = corAR1(form = ~time | id),
-                           weights = varIdent(form = ~ 1 | factor(treatment)),
-                           control = (list(returnObject = TRUE)))
+mg4.approach1.nlme <- nlme(
+  intimacy ~
+    treatment * ((beta_1_T + d_1i_T) + (beta_2_T + d_2i_T) * time01) +
+    control * ((beta_1_C + d_1i_C) + (beta_2_C + d_2i_C) * time01),
+  data = time,
+  fixed = beta_1_T + beta_2_T + beta_1_C + beta_2_C ~ 1,
+  random = pdBlocked(list(d_1i_T + d_2i_T ~ 1,
+                          d_1i_C + d_2i_C ~ 1)),
+  group = ~id,
+  start = c(3, 0.7, 3, 0.7),
+  correlation = corAR1(form = ~time | id),
+  weights = varIdent(form = ~ 1 | factor(treatment)),
+  control = (list(returnObject = TRUE))
+)
 
 summary(mg4.approach1.nlme)
 ```
@@ -231,13 +235,15 @@ The models above can be specified in an alternative way. In that way, the syntax
 
 
 ```{r}
-mg1.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
-                           data = time,
-                           fixed = beta_1 + beta_2 ~ 1,
-                           random = d_1i + d_2i ~ 1,
-                           groups = ~ id,
-                           start = c(3, 0.7),
-                           correlation = corAR1(form = ~time | id))
+mg1.approach2.nlme <- nlme(
+  intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) * time01,
+  data = time,
+  fixed = beta_1 + beta_2 ~ 1,
+  random = d_1i + d_2i ~ 1,
+  groups = ~ id,
+  start = c(3, 0.7),
+  correlation = corAR1(form = ~time | id)
+)
 
 summary(mg1.approach2.nlme)
 ```
@@ -247,13 +253,15 @@ summary(mg1.approach2.nlme)
 
 
 ```{r}
-mg2.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
-                           data = time,
-                           fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
-                           random = d_1i + d_2i ~ 1,
-                           groups = ~ id,
-                           start = c(3, 3, 0.7, 0.7),
-                           correlation = corAR1(form = ~time | id))
+mg2.approach2.nlme <- nlme(
+  intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) * time01,
+  data = time,
+  fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
+  random = d_1i + d_2i ~ 1,
+  groups = ~ id,
+  start = c(3, 3, 0.7, 0.7),
+  correlation = corAR1(form = ~time | id)
+)
 
 summary(mg2.approach2.nlme)
 ```
@@ -263,13 +271,15 @@ summary(mg2.approach2.nlme)
 
 
 ```{r}
-mg3.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
-                           data = time,
-                           fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
-                           random = d_1i + d_2i ~ factor(treatment) - 1,
-                           groups = ~id,
-                           start = c(3, 3, 0.7, 0.7),
-                           correlation = corAR1(form = ~time | id))
+mg3.approach2.nlme <- nlme(
+  intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) * time01,
+  data = time,
+  fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
+  random = d_1i + d_2i ~ factor(treatment) - 1,
+  groups = ~id,
+  start = c(3, 3, 0.7, 0.7),
+  correlation = corAR1(form = ~time | id)
+)
 
 summary(mg3.approach2.nlme)
 ```
@@ -279,14 +289,16 @@ summary(mg3.approach2.nlme)
 
 
 ```{r}
-mg4.approach2.nlme <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) *time01,
-                           data = time,
-                           fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
-                           random = d_1i + d_2i ~ factor(treatment) - 1,
-                           groups = ~id,
-                           start = c(3, 3, 0.7, 0.7),
-                           correlation = corAR1(form = ~time | id),
-                           weights = varIdent(form = ~ 1 | factor(treatment)))
+mg4.approach2.nlme <- nlme(
+  intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) * time01,
+  data = time,
+  fixed = beta_1 + beta_2 ~ factor(treatment) - 1,
+  random = d_1i + d_2i ~ factor(treatment) - 1,
+  groups = ~id,
+  start = c(3, 3, 0.7, 0.7),
+  correlation = corAR1(form = ~time | id),
+  weights = varIdent(form = ~ 1 | factor(treatment))
+)
 
 summary(mg4.approach2.nlme)
 ```
@@ -298,28 +310,32 @@ summary(mg4.approach2.nlme)
 
 
 ```{r}
-mg4.approach3.nlme0 <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i)*time01,
-                            data = time,
-                            fixed = beta_1 + beta_2 ~ 1,
-                            random = d_1i + d_2i ~ 1,
-                            groups = ~id,
-                            start = c(3, 0.7),
-                            correlation = corAR1(form = ~time | id),
-                            subset = treatment == 0)
+mg4.approach3.nlme0 <- nlme(
+  intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) * time01,
+  data = time,
+  fixed = beta_1 + beta_2 ~ 1,
+  random = d_1i + d_2i ~ 1,
+  groups = ~id,
+  start = c(3, 0.7),
+  correlation = corAR1(form = ~time | id),
+  subset = treatment == 0
+)
 
 summary(mg4.approach3.nlme0)
 ```
 
 
 ```{r}
-mg4.approach3.nlme1 <- nlme(intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i)*time01,
-                            data = time,
-                            fixed = beta_1 + beta_2 ~ 1,
-                            random = d_1i + d_2i ~ 1,
-                            groups = ~id,
-                            start = c(3, 0.7),
-                            correlation = corAR1(form = ~time | id),
-                            subset = treatment == 1)
+mg4.approach3.nlme1 <- nlme(
+  intimacy ~ (beta_1 + d_1i) + (beta_2 + d_2i) * time01,
+  data = time,
+  fixed = beta_1 + beta_2 ~ 1,
+  random = d_1i + d_2i ~ 1,
+  groups = ~id,
+  start = c(3, 0.7),
+  correlation = corAR1(form = ~time | id),
+  subset = treatment == 1
+)
 
 summary(mg4.approach3.nlme1)
 ```
@@ -376,12 +392,21 @@ fixed
 tidy(mg4.approach1.nlme, effects = "ran_vals") |>
   transmute(id = as.integer(level), term, estimate) |>
   pivot_wider(names_from = term, values_from = estimate) |>
-  left_join(distinct(time, id, treatment), by = "id", relationship = "one-to-one") |>
-  transmute(id, treatment,
-            intercept = if_else(treatment == 1, fixed[["beta_1_T"]] + d_1i_T,
-                                fixed[["beta_1_C"]] + d_1i_C),
-            slope = if_else(treatment == 1, fixed[["beta_2_T"]] + d_2i_T,
-                            fixed[["beta_2_C"]] + d_2i_C)) ->
+  left_join(
+    distinct(time, id, treatment),
+    by = "id", relationship = "one-to-one"
+  ) |>
+  transmute(
+    id, treatment,
+    intercept = if_else(
+      treatment == 1, fixed[["beta_1_T"]] + d_1i_T,
+      fixed[["beta_1_C"]] + d_1i_C
+    ),
+    slope = if_else(
+      treatment == 1, fixed[["beta_2_T"]] + d_2i_T,
+      fixed[["beta_2_C"]] + d_2i_C
+    )
+  ) ->
 person_coefs
 
 slice_head(person_coefs, n = 10)
@@ -392,11 +417,20 @@ slice_head(person_coefs, n = 10)
 
 ```{r}
 time |>
-  left_join(person_coefs, by = c("id", "treatment"), relationship = "many-to-one") |>
-  mutate(individual = intercept + slope * time01,
-         population = if_else(treatment == 1, fixed[["beta_1_T"]] + fixed[["beta_2_T"]] * time01,
-                              fixed[["beta_1_C"]] + fixed[["beta_2_C"]] * time01),
-         arm = factor(treatment, levels = 0:1, labels = c("Control", "Treatment"))) |>
+  left_join(
+    person_coefs,
+    by = c("id", "treatment"), relationship = "many-to-one"
+  ) |>
+  mutate(
+    individual = intercept + slope * time01,
+    population = if_else(
+      treatment == 1,
+      fixed[["beta_1_T"]] + fixed[["beta_2_T"]] * time01,
+      fixed[["beta_1_C"]] + fixed[["beta_2_C"]] * time01
+    ),
+    arm = factor(treatment, levels = 0:1,
+                 labels = c("Control", "Treatment"))
+  ) |>
   arrange(arm, slope, id, time) ->
 growth_lines
 ```
@@ -413,10 +447,16 @@ examples <- filter(growth_lines, id %in% c(12, 26))
 ggplot(growth_lines, aes(time, intimacy, group = id)) +
   geom_point(colour = "grey70", alpha = 0.5, size = 0.8) +
   geom_line(aes(y = individual), colour = "grey45", linewidth = 0.4) +
-  geom_line(data = distinct(growth_lines, arm, time, population),
-            aes(y = population, group = arm), colour = "#B7472A", linewidth = 1.2) +
+  geom_line(
+    data = distinct(growth_lines, arm, time, population),
+    aes(y = population, group = arm),
+    colour = "#B7472A", linewidth = 1.2
+  ) +
   geom_point(data = examples, colour = "#24648A", size = 1.4) +
-  geom_line(data = examples, aes(y = individual), colour = "#24648A", linewidth = 0.9) +
+  geom_line(
+    data = examples, aes(y = individual),
+    colour = "#24648A", linewidth = 0.9
+  ) +
   facet_wrap(vars(arm)) +
   labs(x = "Week", y = "Intimacy") +
   theme_minimal()
@@ -683,23 +723,29 @@ We now report the further details of the fit statistics for each type of model w
 
 ```{r}
 #| reference: cell-26-1
-summarytable(lcga1, lcga2, lcga3, lcga4,
-             which = c("G", "loglik", "conv", "npm", "AIC", "BIC",
-                       "SABIC", "entropy", "ICL", "ICL1", "ICL2", "%class"))
+summarytable(
+  lcga1, lcga2, lcga3, lcga4,
+  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
+            "entropy", "ICL", "ICL1", "ICL2", "%class")
+)
 ```
 
 ```{r}
 #| reference: cell-26-2
-summarytable(gmm1_1, gmm1_2, gmm1_3, gmm1_4,
-             which = c("G", "loglik", "conv", "npm", "AIC", "BIC",
-                       "SABIC", "entropy", "ICL", "ICL1", "ICL2", "%class"))
+summarytable(
+  gmm1_1, gmm1_2, gmm1_3, gmm1_4,
+  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
+            "entropy", "ICL", "ICL1", "ICL2", "%class")
+)
 ```
 
 ```{r}
 #| reference: cell-26-3
-summarytable(gmm2_1, gmm2_2, gmm2_3, gmm2_4,
-             which = c("G", "loglik", "conv", "npm", "AIC", "BIC",
-                       "SABIC", "entropy", "ICL", "ICL1", "ICL2", "%class"))
+summarytable(
+  gmm2_1, gmm2_2, gmm2_3, gmm2_4,
+  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
+            "entropy", "ICL", "ICL1", "ICL2", "%class")
+)
 ```
 
 
@@ -725,25 +771,44 @@ posterior_three
 
 list(two = posterior_two, three = posterior_three) |>
   list_rbind(names_to = "model") |>
-  pivot_longer(starts_with("prob"), names_to = "candidate", names_prefix = "prob",
-               names_transform = list(candidate = as.integer), values_to = "probability") ->
+  pivot_longer(
+    starts_with("prob"),
+    names_to = "candidate", names_prefix = "prob",
+    names_transform = list(candidate = as.integer),
+    values_to = "probability"
+  ) ->
 class_probabilities
 
-# Average probability of each possible class, grouped by the class actually assigned.
+# Average the candidate-class probabilities within each assigned class.
 class_probabilities |>
-  summarise(mean_probability = mean(probability), .by = c(model, class, candidate)) |>
-  pivot_wider(names_from = candidate, values_from = mean_probability, names_prefix = "class_")
+  summarise(
+    mean_probability = mean(probability),
+    .by = c(model, class, candidate)
+  ) |>
+  pivot_wider(
+    names_from = candidate, values_from = mean_probability,
+    names_prefix = "class_"
+  )
 
-# Confidence in the assigned class and percentage exceeding each threshold.
+# Summarize confidence in the assigned class at each threshold.
 class_probabilities |>
   filter(class == candidate) |>
-  summarise(n = n(), minimum = min(probability), q25 = quantile(probability, 0.25),
-            median = median(probability), mean = mean(probability),
-            q75 = quantile(probability, 0.75), maximum = max(probability),
-            across(probability, list(over_70 = ~ 100 * mean(.x > 0.7),
-                                     over_80 = ~ 100 * mean(.x > 0.8),
-                                     over_90 = ~ 100 * mean(.x > 0.9)), .names = "{.fn}"),
-            .by = c(model, class)) |>
+  summarise(
+    n = n(),
+    minimum = min(probability), q25 = quantile(probability, 0.25),
+    median = median(probability), mean = mean(probability),
+    q75 = quantile(probability, 0.75), maximum = max(probability),
+    across(
+      probability,
+      list(
+        over_70 = ~ 100 * mean(.x > 0.7),
+        over_80 = ~ 100 * mean(.x > 0.8),
+        over_90 = ~ 100 * mean(.x > 0.9)
+      ),
+      .names = "{.fn}"
+    ),
+    .by = c(model, class)
+  ) |>
   mutate(class_percent = 100 * n / sum(n), .by = model)
 ```
 
@@ -752,21 +817,28 @@ class_probabilities |>
 ```{r}
 plot_classes <- function(posterior) {
   time |>
-    left_join(select(posterior, id, class), by = "id", relationship = "many-to-one") |>
+    left_join(
+      select(posterior, id, class),
+      by = "id", relationship = "many-to-one"
+    ) |>
     mutate(class = factor(class)) ->
   trajectories
 
   base <- ggplot(trajectories, aes(time, intimacy, colour = class)) +
     coord_cartesian(ylim = c(2, 10)) +
     labs(x = "Week", y = "Intimacy", colour = "Latent class") +
-    theme_minimal() + theme(legend.position = "bottom")
+    theme_minimal() +
+    theme(legend.position = "bottom")
 
-  raw <- base + geom_line(aes(group = id), alpha = 0.45) +
-    geom_smooth(method = "loess", formula = y ~ x, se = FALSE) + labs(title = "Observed")
+  raw <- base +
+    geom_line(aes(group = id), alpha = 0.45) +
+    geom_smooth(method = "loess", formula = y ~ x, se = FALSE) +
+    labs(title = "Observed")
   smoothed <- base +
     geom_smooth(aes(group = id), method = "loess", formula = y ~ x,
                 linewidth = 0.4, alpha = 0.5, se = FALSE) +
-    geom_smooth(method = "loess", formula = y ~ x, se = TRUE) + labs(title = "Smoothed")
+    geom_smooth(method = "loess", formula = y ~ x, se = TRUE) +
+    labs(title = "Smoothed")
 
   grid.arrange(raw, smoothed, ncol = 2)
 }
@@ -816,31 +888,46 @@ Use the [residual and prediction data](data/mixture-diagnostics.csv) for the two
 #| fig-height: 7
 # After a refit, use as_tibble(gmm2_2$pred) for the same five columns.
 read_csv("data/mixture-diagnostics.csv", show_col_types = FALSE) |>
-  pivot_longer(c(pred_m, resid_m, pred_ss, resid_ss),
-               names_to = c(".value", "prediction"), names_pattern = "(pred|resid)_(m|ss)") |>
-  mutate(prediction = recode(prediction, m = "Marginal", ss = "Subject-specific")) ->
+  pivot_longer(
+    c(pred_m, resid_m, pred_ss, resid_ss),
+    names_to = c(".value", "prediction"),
+    names_pattern = "(pred|resid)_(m|ss)"
+  ) |>
+  mutate(
+    prediction = recode(prediction,
+                        m = "Marginal", ss = "Subject-specific")
+  ) ->
 diagnostics
 
 ggplot(diagnostics, aes(pred, resid)) +
   geom_hline(yintercept = 0, colour = "grey55") +
   geom_point(alpha = 0.35, size = 0.8) +
   facet_wrap(vars(prediction), scales = "free") +
-  labs(x = "Predicted intimacy", y = "Residual") + theme_minimal() ->
+  labs(x = "Predicted intimacy", y = "Residual") +
+  theme_minimal() ->
 scatter
 
 diagnostics |>
   arrange(prediction, resid) |>
-  mutate(p = (row_number() - 0.375) / (n() + 0.25), theoretical = qnorm(p),
-         standardized = (resid - mean(resid)) / sd(resid),
-         band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical), .by = prediction) |>
+  mutate(
+    p = (row_number() - 0.375) / (n() + 0.25),
+    theoretical = qnorm(p),
+    standardized = (resid - mean(resid)) / sd(resid),
+    band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical),
+    .by = prediction
+  ) |>
   ggplot(aes(theoretical, standardized)) +
-  geom_ribbon(aes(ymin = theoretical - band, ymax = theoretical + band),
-              fill = "grey85") +
-  geom_abline(slope = 1, intercept = 0, colour = "grey50") +
-  geom_point(alpha = 0.45, size = 0.8) +
-  facet_wrap(vars(prediction)) +
-  labs(x = "Theoretical normal quantile", y = "Standardized residual") +
-  theme_minimal() ->
+    geom_ribbon(
+      aes(ymin = theoretical - band, ymax = theoretical + band),
+      fill = "grey85"
+    ) +
+    geom_abline(slope = 1, intercept = 0, colour = "grey50") +
+    geom_point(alpha = 0.45, size = 0.8) +
+    facet_wrap(vars(prediction)) +
+    labs(
+      x = "Theoretical normal quantile", y = "Standardized residual"
+    ) +
+    theme_minimal() ->
 qq
 
 grid.arrange(scatter, qq, nrow = 2)
