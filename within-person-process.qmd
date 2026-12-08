@@ -98,6 +98,7 @@ where $X_{..}$ is the grand mean of X across subjects and time points. We split 
 library(nlme)
 library(tidyverse)
 library(broom.mixed)
+library(marginaleffects)
 library(lmtest)
 ```
 
@@ -218,16 +219,38 @@ tidy(cpmodel, effects = c("fixed", "ran_pars"))
 
 Note that we use the code `correlation = corAR1()`, which allows for first-order autocorrelation in residuals.
 
-Now we are in a position to answer the research questions posed earlier.  
-(1) When looking at the fixed effects from the model output we see that on days when women in low-quality relationships reported a conflict compared to days on which they did not, there was an associated 2-unit difference in their intimacy (on a 0-10 scale). 
-Also, women in high-quality relationships had 0.65 units more average daily intimacy than those in low-quality relationships.  
-(2) There is a significant interaction between relationship quality and within-person conflict, such that women in the high relationship-quality group were about 1 unit less reactive to daily conflicts as compared to women in the low relationship-quality group.   
-(3) Turning to the random effects, we see that between-person variation in within-person conflict slopes is 1.6 SD units, which implies that about 95% of the population are within +/-(2 * 1.6) = +/-3.2 units of the typical value for their relationship-quality sub-population. Specifically, the 
-low-RQ group has conflict slopes that range from -5.2 to 1.2 (-2 +/- 3.2) and the high-RQ group has slopes that range from -4.2 to 2.2 (-1 +/-3.2). There is also substantial heterogeneity in the intercept (.90 SD units).
+##### How does intimacy differ between conflict and no-conflict days? {#daily-conflict-contrast}
+
+Compare two days for the same person, holding diary time and the person's usual conflict frequency fixed. Set `time7c = 0` for the diary midpoint and `confcb = 0` for a person whose usual conflict frequency equals the sample mean. Because `confcw` is person-mean centered, the values for a no-conflict day and a conflict day are 0 and 1 **minus that usual frequency**. The two values are one unit apart.
+
+```{r}
+#| label: daily-conflict-by-quality
+usual_conflict <- mean(process$conflict)
+conflict_days <- c(0, 1) - usual_conflict
+
+comparisons(
+  cpmodel,
+  variables = list(confcw = conflict_days),
+  newdata = datagrid(relqual = 0:1, time7c = 0, confcb = 0),
+  level = 0
+) |>
+  as_tibble() |>
+  transmute(
+    Quality = if_else(relqual == 1, "High", "Low"),
+    Difference = estimate, Lower = conf.low, Upper = conf.high
+  ) |>
+  knitr::kable(
+    digits = 2, caption = "Conflict minus no conflict (95% CI)"
+  )
+```
+
+Predicted intimacy on a conflict day was 2.01 points lower in the low relationship-quality group and 0.99 points lower in the high group, on the 0–10 intimacy scale. The within-person association was therefore about 1.02 points weaker in the high group. This is the `confcw:relqual` interaction in the fixed-effects table. The `relqual` coefficient answers a different question. At the diary midpoint, with both conflict predictors at zero, estimated intimacy was 0.65 points higher in the high-quality group.
+
+The `level = 0` contrasts describe the group trajectories. The estimated random-slope standard deviation was 1.6 points. Under the model's normality assumption, about 95% of participant slopes would fall within 3.2 points of their group's slope, roughly −5.2 to 1.2 in the low group and −4.2 to 2.2 in the high group. The random-intercept standard deviation was 0.90 points.
 
 #### Visualize results
 
-What does the model predict for the same person on a day with conflict and a day without it? To reproduce the tutorial’s contrast, set centered time and between-person conflict to zero and evaluate the within-person predictor at 0 and 1. The prediction at zero is the intercept. Subtracting that prediction from the prediction at one gives the person’s conflict slope. Its difference from the corresponding population slope is the participant’s estimated random slope in the two-level model. A participant prediction includes the estimated random effects; `level = 0` gives the population line for that person’s relationship-quality group.
+To see the variation across participants, compute a separate line for each ID. For the following plots, the intercept is the prediction at `confcw = 0`, and the slope is the change from `confcw = 0` to `confcw = 1`. Because the model is linear in `confcw`, that one-unit change gives the same conflict contrast as above. A participant prediction includes the estimated random effects. In the two-level model, subtracting the corresponding population slope from the participant's slope gives their estimated random slope.
 
 ```{r}
 conflict_profiles <- function(model, people) {

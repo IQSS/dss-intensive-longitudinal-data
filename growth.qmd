@@ -87,7 +87,7 @@ Where $\epsilon_{i-1,j}$ is the prior time point’s residual and $\nu_{ij}$ is 
 
 ### Intimacy treatment example
 
-For this demonstration, we have data on 50 women who were randomized to one of two conditions: a wait-list control condition and a couple’s therapy intervention condition. Each wife was uniquely identified by her score on a variable called id. The data were simulated to reflect 16 weekly scores on a multi-item outcome measure of intimacy for each wife in each couple in each group. The mean across items was specified as the outcome intimacy. Treatment was coded 0 for the 25 women in the wait-list control condition and 1 for the 25 women randomized to the intervention condition. time, a variable indexing the specific week of therapy (or of the waiting period), ranged from 1 to 16. A linear transformation called time01 was created by subtracting 1 from time (to center 0 on the first week) and then dividing by 15 such that it ranged from 0 (week 1) to 1 (week 16) with equal intervals in between. 
+For this demonstration, we have data on 50 women who were randomized to one of two conditions: a wait-list control condition and a couple’s therapy intervention condition. Each wife was uniquely identified by her score on a variable called id. The data were simulated to reflect 16 weekly scores on a multi-item outcome measure of intimacy for each wife in each couple in each group. The mean across items was specified as the outcome intimacy. Treatment was coded 0 for the 25 women in the wait-list control condition and 1 for the 25 women randomized to the intervention condition. The CSV indexes the 16 weekly observations with `time` from 0 to 15. The supplied variable `time01` divides this index by 15, so 0 is the first week and 1 is the last.
 
 #### Visualize data before analysis
 
@@ -99,6 +99,7 @@ We create individual panel plots for key outcomes and predictors. First, we plot
 library(nlme)
 library(tidyverse)
 library(broom.mixed)
+library(marginaleffects)
 ```
 
 
@@ -185,10 +186,41 @@ time_fit
 
 Note that we use the code `correlation = corAR1()`, which allows for first-order autocorrelation.
 
-Now we are in a position to answer the research questions posed earlier.  
-(1) The answer to the first question can be found in the slope of 0.74 of time01 for the control group, which, given its standard error of 0.35, is statistically significant at p < 0.05. Thus, wives, while waiting for treatment, improve in their feelings of intimacy toward their husbands as time passes.  
-(2) Relative to the wives in the control group, wives in the treatment group improve in their intimacy by 0.92 units as time passes. It is the coefficient for the time01 by treatment interaction: Although it is substantial in size at 0.92 units, it has a p-value of 0.06. Thus, it would be deemed non-significant.  
-(3) The answer to the third question can be found in the standard deviation of 1.38 for heterogeneity in the time01 slopes. This is about twice the size of the typical slope in the control group (0.74), and it is similar in size to the typical slope in the treatment group (0.74 + 0.92 = 1.66). This represents substantial heterogeneity and suggests that it is inadvisable to treat the results for typical wives as representing all wives.  
+##### How much did intimacy change in each treatment group? {#change-by-treatment}
+
+Since `time01` runs from 0 to 1 over the study, the last week's predicted intimacy minus the first week's is the full 15-week change. Use `comparisons()` from marginaleffects to calculate it for each arm. The grid sets treatment to 0 (control) and 1 (treatment). With `level = 0`, the predictions use the fixed effects and describe the group's average trajectory.
+
+```{r}
+#| label: change-by-arm
+arm_change <- comparisons(
+  lgmodel,
+  variables = list(time01 = c(0, 1)),
+  newdata = datagrid(treatment = 0:1),
+  level = 0
+)
+
+arm_change |>
+  as_tibble() |>
+  transmute(
+    Arm = if_else(treatment == 1, "Treatment", "Control"),
+    Change = estimate, Lower = conf.low, Upper = conf.high
+  ) |>
+  knitr::kable(digits = 2, caption = "Change in intimacy (95% CI)")
+```
+
+The estimated increase was 0.74 points in the control group and 1.66 points in the treatment group. How much larger was the increase under treatment? The grid put control first, so the pairwise comparison subtracts the control change from the treatment change.
+
+```{r}
+#| label: difference-in-arm-changes
+hypotheses(arm_change, hypothesis = ~ pairwise) |>
+  as_tibble() |>
+  select(Difference = estimate, Lower = conf.low, Upper = conf.high) |>
+  knitr::kable(digits = 2, caption = "Treatment minus control (95% CI)")
+```
+
+The estimated difference in change was 0.92 points. Its 95% confidence interval runs from −0.04 to 1.88, so the data are compatible with equal changes in the two arms. This difference is the `time01:treatment` interaction in the model output.
+
+The model also estimates a random-slope standard deviation of 1.38 intimacy points over the study. Individual changes can therefore differ substantially from their group trajectory, as the plots below illustrate.
 
 #### Visualize results
 ##### Panel plots for control group and treatment group
@@ -596,10 +628,34 @@ height_fit
 ```
 
 
-We can see that:  
-(1) The mean acceleration for boy group was negative and highly significant. This indicates that on average boys were gaining height at a decreasing rate over time. At 6 months of age, the average growth rate was 14.31330 + 2(-2.91364)(-1) = 20.14 centimeters per year. At the age of 36 months, the average growth rate was 14.31330 + 2(-2.91364)(1.5) = 5.57 centimeters per year.  
-(2) The mean acceleration for girl group is more negative and highly significant. This indicates girls on average gain height at a more decreasing rate over time. There is no significant difference in the average growth rate between girsl and boys.   
-(3) There is some level of heterogeneity in the initial status of height, growth rate, and accelerating rate among members in each group.
+##### How fast are children growing at a given age? {#height-growth-rates}
+
+A quadratic curve has a different slope at each age. Use `slopes()` to estimate the instantaneous growth rate for boys and girls at the same ages. The model uses `age0 = (age - 18) / 12`, so a one-unit change in `age0` is one year. Its slope is measured in centimeters per year.
+
+```{r}
+#| label: height-rates-by-age
+ages_months <- c(6, 12, 18, 24, 36)
+
+slopes(
+  qgmodel,
+  variables = "age0",
+  newdata = datagrid(age0 = (ages_months - 18) / 12, girl = 0:1),
+  eps = 1 / 12,
+  level = 0
+) |>
+  as_tibble() |>
+  transmute(
+    Months = 18 + 12 * age0,
+    Group = if_else(girl == 1, "Girls", "Boys"),
+    Rate = estimate, Lower = conf.low, Upper = conf.high
+  ) |>
+  arrange(Months, Group) |>
+  knitr::kable(digits = 2, caption = "Growth rate in cm/year (95% CI)")
+```
+
+The step size `eps = 1 / 12` compares predicted heights half a month before and after each age. On a quadratic curve, the slope across that interval equals the instantaneous slope at its midpoint. [How `slopes()` computes derivatives](https://marginaleffects.com/man/r/slopes.html#details)
+
+For boys, the estimated growth rate falls from 17.23 cm/year at 12 months to 11.40 cm/year at 24 months. To calculate height gained between the two birthdays, we would subtract the predicted heights. Growth also slows for girls, with a steeper decline in their growth rate. The `age0:girl` coefficient compares the two rates specifically at 18 months, where `age0` is zero. The random effects describe variation among children around these group curves.
 
 #### Visualize results
 ##### Panel plots for boy group and girl group
