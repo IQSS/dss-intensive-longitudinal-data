@@ -68,9 +68,12 @@ Look first at the starting levels, then at the direction of change. Two people i
 
 Load the packages for this example.
 
+Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+
 ```{r}
 library(nlme)
 library(tidyverse)
+source("models/plot-appearance.R")
 library(broom.mixed)
 library(marginaleffects)
 ```
@@ -99,15 +102,18 @@ Plot three participants before viewing a whole arm. Read each line from left to 
 #| fig-alt: "Three control participants' weekly intimacy scores, each in a separate panel."
 #| fig-width: 7
 #| fig-height: 3
-time |>
-  filter(id %in% c(1, 2, 3)) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line() +
-    geom_point(size = 1) +
-    facet_wrap(vars(id), labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Weeks since the first visit", y = "Intimacy") +
-    theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time |>
+    filter(id %in% c(1, 2, 3)) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line() +
+      geom_point(size = 1) +
+      facet_wrap(vars(id), labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(x = "Weeks since the first visit", y = "Intimacy") +
+      workshop_theme(pal)
+})
 ```
 
 **Control arm**
@@ -119,15 +125,18 @@ We generate a line plot of intimacy across the 16 weeks for each of the 25 wives
 #| fig-alt: "Weekly intimacy scores for each control participant."
 #| fig-width: 9
 #| fig-height: 7
-time |>
-  filter(treatment == 0) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    facet_wrap(vars(id), ncol = 5, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Week", y = "Intimacy", title = "Control") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time |>
+    filter(treatment == 0) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(x = "Week", y = "Intimacy", title = "Control") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 Compare the variation from week to week with the overall trend for each person.
@@ -141,15 +150,18 @@ We generate a line plot of intimacy across the 16 weeks for each of the 25 wives
 #| fig-alt: "Weekly intimacy scores for each treatment participant."
 #| fig-width: 9
 #| fig-height: 7
-time |>
-  filter(treatment == 1) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    facet_wrap(vars(id), ncol = 5, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Week", y = "Intimacy", title = "Treatment") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time |>
+    filter(treatment == 1) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(x = "Week", y = "Intimacy", title = "Treatment") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 Some treatment trajectories rise more steeply. To quantify that difference, fit both arms together and estimate their difference in change.
@@ -274,16 +286,19 @@ The colored line follows the participant’s fitted trajectory. The points and g
 #| fig-alt: "Observed weekly scores and fitted individual lines in the control group."
 #| fig-width: 9
 #| fig-height: 7
-time_fit |>
-  filter(treatment == 0) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    facet_wrap(vars(id), ncol = 5, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Week", y = "Intimacy", title = "Control") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time_fit |>
+    filter(treatment == 0) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(x = "Week", y = "Intimacy", title = "Control") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 The control group intercepts are heterogeneous, ranging from about 2 to 4. The control group slopes are heterogeneous, ranging from approximately zero (no improvement during the waiting period) to approximately 2 (considerable improvement).
@@ -295,16 +310,19 @@ The control group intercepts are heterogeneous, ranging from about 2 to 4. The c
 #| fig-alt: "Observed weekly scores and fitted individual lines in the treatment group."
 #| fig-width: 9
 #| fig-height: 7
-time_fit |>
-  filter(treatment == 1) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    facet_wrap(vars(id), ncol = 5, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Week", y = "Intimacy", title = "Treatment") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time_fit |>
+    filter(treatment == 1) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(x = "Week", y = "Intimacy", title = "Treatment") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 The fitted slopes vary within both arms. The uncertainty interval above quantifies how precisely we can distinguish the group-average changes.
@@ -318,17 +336,20 @@ Here we plot the model-predicted regression line for each member in each group t
 #| fig-alt: "Mixed-model participant trajectories and the population line by treatment group."
 #| fig-width: 9
 #| fig-height: 4
-ggplot(time_fit, aes(time, intimacy, group = id)) +
-  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
-  geom_line(
-    data = distinct(time_fit, arm, time, .fixed),
-    aes(y = .fixed, group = arm),
-    colour = "black", linewidth = 1.1
-  ) +
-  facet_wrap(vars(arm)) +
-  coord_cartesian(ylim = c(0, 10)) +
-  labs(x = "Week", y = "Intimacy") +
-  theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  ggplot(time_fit, aes(time, intimacy, group = id)) +
+    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      data = distinct(time_fit, arm, time, .fixed),
+      aes(y = .fixed, group = arm),
+      colour = pal$ink, linewidth = 1.1
+    ) +
+    facet_wrap(vars(arm)) +
+    coord_cartesian(ylim = c(0, 10)) +
+    labs(x = "Week", y = "Intimacy") +
+    workshop_theme(pal)
+})
 ```
 
 Thin lines show participant predictions. The thick line shows the group prediction using only fixed effects.
@@ -373,17 +394,20 @@ ols_lines
 #| fig-alt: "Separate ordinary least squares lines for each participant, with the group reference line."
 #| fig-width: 9
 #| fig-height: 4
-ggplot(ols_lines, aes(time, intimacy, group = id)) +
-  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
-  geom_line(
-    data = distinct(ols_lines, arm, time, .fixed),
-    aes(y = .fixed, group = arm),
-    colour = "black", linewidth = 1.1
-  ) +
-  facet_wrap(vars(arm)) +
-  coord_cartesian(ylim = c(0, 10)) +
-  labs(x = "Week", y = "Intimacy") +
-  theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  ggplot(ols_lines, aes(time, intimacy, group = id)) +
+    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      data = distinct(ols_lines, arm, time, .fixed),
+      aes(y = .fixed, group = arm),
+      colour = pal$ink, linewidth = 1.1
+    ) +
+    facet_wrap(vars(arm)) +
+    coord_cartesian(ylim = c(0, 10)) +
+    labs(x = "Week", y = "Intimacy") +
+    workshop_theme(pal)
+})
 ```
 
 The mixed model pulls uncertain individual slopes toward the group slope. This partial pooling, or shrinkage, gives more weight to the group when an individual trajectory is measured less precisely.
@@ -451,20 +475,23 @@ coefs |>
 #| fig-alt: "Five selected control participants ordered by increasing fitted slope."
 #| fig-width: 9
 #| fig-height: 3
-time_fit |>
-  filter(id %in% c(22, 17, 12, 15, 4)) |>
-  mutate(id = factor(id, levels = c(22, 17, 12, 15, 4))) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    facet_wrap(vars(id), ncol = 5, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(
-      x = "Week", y = "Intimacy",
-      title = "Selected control participants"
-    ) +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time_fit |>
+    filter(id %in% c(22, 17, 12, 15, 4)) |>
+    mutate(id = factor(id, levels = c(22, 17, 12, 15, 4))) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(
+        x = "Week", y = "Intimacy",
+        title = "Selected control participants"
+      ) +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 **Find percentiles of slope distribution for treatment group**
@@ -483,20 +510,23 @@ coefs |>
 #| fig-alt: "Five selected treatment participants ordered by increasing fitted slope."
 #| fig-width: 9
 #| fig-height: 3
-time_fit |>
-  filter(id %in% c(46, 39, 26, 49, 37)) |>
-  mutate(id = factor(id, levels = c(46, 39, 26, 49, 37))) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    facet_wrap(vars(id), ncol = 5, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(
-      x = "Week", y = "Intimacy",
-      title = "Selected treatment participants"
-    ) +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time_fit |>
+    filter(id %in% c(46, 39, 26, 49, 37)) |>
+    mutate(id = factor(id, levels = c(46, 39, 26, 49, 37))) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      facet_wrap(vars(id), ncol = 5, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(
+        x = "Week", y = "Intimacy",
+        title = "Selected treatment participants"
+      ) +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 **Spaghetti plots for three selected IDs in control group and treatment group after multilevel model**
@@ -506,20 +536,23 @@ time_fit |>
 #| fig-alt: "Observed intimacy and fitted lines for selected participants in each group."
 #| fig-width: 9
 #| fig-height: 4
-time_fit |>
-  filter(id %in% c(22, 12, 4, 46, 26, 37)) |>
-  ggplot(aes(time, intimacy, group = id)) +
-    geom_point(alpha = 0.35, size = 1) +
-    geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
-    geom_line(
-      data = distinct(time_fit, arm, time, .fixed),
-      aes(y = .fixed, group = arm),
-      colour = "black", linewidth = 1.1
-    ) +
-    facet_wrap(vars(arm)) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Week", y = "Intimacy") +
-    theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  time_fit |>
+    filter(id %in% c(22, 12, 4, 46, 26, 37)) |>
+    ggplot(aes(time, intimacy, group = id)) +
+      geom_point(alpha = 0.35, size = 1) +
+      geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+      geom_line(
+        data = distinct(time_fit, arm, time, .fixed),
+        aes(y = .fixed, group = arm),
+        colour = pal$ink, linewidth = 1.1
+      ) +
+      facet_wrap(vars(arm)) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(x = "Week", y = "Intimacy") +
+      workshop_theme(pal)
+})
 ```
 
 ## References {#references}

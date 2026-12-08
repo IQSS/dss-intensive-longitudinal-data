@@ -22,7 +22,11 @@ After a new fit, use `tibble::as_tibble(fit$pprob)` for participant-level class 
 
 ### Chapter 8 group assignments
 
-The two-level diary models use the supplied `data/process.csv`. The R chapter displays the author’s saved model summaries and shows the ggplot commands for each three-level section whose assignments are pending. Place `cfs_1.csv` in `data/` to generate the person-randomized figures. The group-randomized figures need both `cfs_2.csv` and `dt.csv`. Render `quarto render three-level.qmd` directly after adding the files and compare the figures and estimates with the originals. The Stata three-level examples use the first two assignment files.
+Chapter 8 fits both designs using `data/process.csv`. The first uses `cfs_1.csv`. The second joins `cfs_2.csv` by participant and checks its condition against `dt.csv` by group. The Stata extension uses the two participant assignment files. Run `quarto render three-level.qmd` to refresh its model summaries and plots after changing the inputs.
+
+## Figure appearance
+
+The R chapters source `models/plot-appearance.R`. Quarto stores light and dark renderings of each figure; running a plot example interactively draws its light version. Pass `mode = "dark"` to `draw_figure()` to inspect the dark version in R. After editing the shared palette, render each chapter that plots individually (for example, `quarto render growth.qmd`), then run `just render` to refresh the site. The Stata appendices use monochrome SVG exports with a dark-mode CSS filter.
 
 ## License
 

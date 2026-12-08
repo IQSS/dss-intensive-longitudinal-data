@@ -6,8 +6,11 @@ title: "How does growth rate change with age?"
 
 Children may gain height rapidly in infancy and more slowly later. Start with the observations, then compare two descriptions of the slowdown: one smooth quadratic curve and a curve that changes form at 12 months.
 
+Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+
 ```{r}
 library(tidyverse)
+source("models/plot-appearance.R")
 library(nlme)
 library(broom.mixed)
 library(marginaleffects)
@@ -38,15 +41,18 @@ Of 747 scheduled visits for 83 children, 581 have an observed height. Age is mea
 #| fig-alt: "Observed height over age for each boy."
 #| fig-width: 9
 #| fig-height: 8
-bgs_height |>
-  filter(girl == 0) |>
-  ggplot(aes(age, hght)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  bgs_height |>
+    filter(girl == 0) |>
+    ggplot(aes(age, hght)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 Follow individual children from left to right. The early increase tends to be steeper than the later increase.
@@ -58,15 +64,18 @@ Follow individual children from left to right. The early increase tends to be st
 #| fig-alt: "Observed height over age for each girl."
 #| fig-width: 9
 #| fig-height: 8
-bgs_height |>
-  filter(girl == 1) |>
-  ggplot(aes(age, hght)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  bgs_height |>
+    filter(girl == 1) |>
+    ggplot(aes(age, hght)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 Both sets of panels suggest curvature. Use the model to compare growth rates at the same age.
@@ -179,16 +188,19 @@ For boys, the estimated growth rate falls from 17.23 cm/year at 12 months to 11.
 #| fig-alt: "Observed height and fitted quadratic curves for boys."
 #| fig-width: 9
 #| fig-height: 8
-height_fit |>
-  filter(girl == 0) |>
-  ggplot(aes(age, hght)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  height_fit |>
+    filter(girl == 0) |>
+    ggplot(aes(age, hght)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 **Girls**
@@ -198,16 +210,19 @@ height_fit |>
 #| fig-alt: "Observed height and fitted quadratic curves for girls."
 #| fig-width: 9
 #| fig-height: 8
-height_fit |>
-  filter(girl == 1) |>
-  ggplot(aes(age, hght)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  height_fit |>
+    filter(girl == 1) |>
+    ggplot(aes(age, hght)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 ### Compare individual growth curves {#spaghetti-plots-for-boy-group-and-girl-group-after-multilevel-model}
@@ -217,17 +232,20 @@ height_fit |>
 #| fig-alt: "Participant-specific and population quadratic curves by sex."
 #| fig-width: 9
 #| fig-height: 4
-ggplot(height_fit, aes(age, hght, group = id)) +
-  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
-  geom_line(
-    data = distinct(height_fit, sex, age, .fixed),
-    aes(y = .fixed, group = sex),
-    colour = "#B7472A", linewidth = 1.1
-  ) +
-  facet_wrap(vars(sex)) +
-  coord_cartesian(ylim = c(49, 110)) +
-  labs(x = "Age (months)", y = "Height (cm)") +
-  theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  ggplot(height_fit, aes(age, hght, group = id)) +
+    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      data = distinct(height_fit, sex, age, .fixed),
+      aes(y = .fixed, group = sex),
+      colour = pal$fitted, linewidth = 1.1
+    ) +
+    facet_wrap(vars(sex)) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)") +
+    workshop_theme(pal)
+})
 ```
 
 Compare the curves at a common age. A difference in height can persist even when the two groups have similar growth rates.
@@ -294,20 +312,23 @@ height_coefs |>
 #| fig-alt: "Observed heights and quadratic curves for four selected children."
 #| fig-width: 9
 #| fig-height: 4
-height_fit |>
-  filter(id %in% c(35, 22, 8, 54)) |>
-  ggplot(aes(age, hght, group = id)) +
-    geom_point(alpha = 0.35, size = 1) +
-    geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
-    geom_line(
-      data = distinct(height_fit, sex, age, .fixed),
-      aes(y = .fixed, group = sex),
-      colour = "#B7472A", linewidth = 1.1
-    ) +
-    facet_wrap(vars(sex)) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)") +
-    theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  height_fit |>
+    filter(id %in% c(35, 22, 8, 54)) |>
+    ggplot(aes(age, hght, group = id)) +
+      geom_point(alpha = 0.35, size = 1) +
+      geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+      geom_line(
+        data = distinct(height_fit, sex, age, .fixed),
+        aes(y = .fixed, group = sex),
+        colour = pal$fitted, linewidth = 1.1
+      ) +
+      facet_wrap(vars(sex)) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)") +
+      workshop_theme(pal)
+})
 ```
 
 ## Compare growth before and after 12 months {#extension-a-piecewise-growth-curve-model}
@@ -424,19 +445,22 @@ The estimated girls-minus-boys rate difference changes with age. It is about +0.
 #| fig-alt: "Piecewise growth fits for boys with the slope transition marked at 12 months."
 #| fig-width: 9
 #| fig-height: 8
-piecewise_fit |>
-  filter(girl == 0) |>
-  ggplot(aes(age, hght)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    geom_vline(
-      xintercept = 12, linetype = "dashed", colour = "#366A97"
-    ) +
-    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  piecewise_fit |>
+    filter(girl == 0) |>
+    ggplot(aes(age, hght)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_vline(
+        xintercept = 12, linetype = "dashed", colour = pal$highlight
+      ) +
+      facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 **Girls**
@@ -446,19 +470,22 @@ piecewise_fit |>
 #| fig-alt: "Piecewise growth fits for girls with the slope transition marked at 12 months."
 #| fig-width: 9
 #| fig-height: 8
-piecewise_fit |>
-  filter(girl == 1) |>
-  ggplot(aes(age, hght)) +
-    geom_line(colour = "grey55", linewidth = 0.4) +
-    geom_point(size = 0.7) +
-    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
-    geom_vline(
-      xintercept = 12, linetype = "dashed", colour = "#366A97"
-    ) +
-    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
-    coord_cartesian(ylim = c(49, 110)) +
-    labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  piecewise_fit |>
+    filter(girl == 1) |>
+    ggplot(aes(age, hght)) +
+      geom_line(colour = pal$participant, linewidth = 0.4) +
+      geom_point(size = 0.7) +
+      geom_line(aes(y = .fitted), colour = pal$fitted, linewidth = 0.7) +
+      geom_vline(
+        xintercept = 12, linetype = "dashed", colour = pal$highlight
+      ) +
+      facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+      coord_cartesian(ylim = c(49, 110)) +
+      labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 ### Individual and average trajectories {#spaghetti-plots-for-boy-group-and-girl-group-after-multilevel-model-1}
@@ -468,20 +495,23 @@ piecewise_fit |>
 #| fig-alt: "Participant-specific and population piecewise growth curves by sex."
 #| fig-width: 9
 #| fig-height: 4
-ggplot(piecewise_fit, aes(age, hght, group = id)) +
-  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
-  geom_line(
-    data = distinct(piecewise_fit, sex, age, .fixed),
-    aes(y = .fixed, group = sex),
-    colour = "#B7472A", linewidth = 1.1
-  ) +
-  geom_vline(
-    xintercept = 12, linetype = "dashed", colour = "#366A97"
-  ) +
-  facet_wrap(vars(sex)) +
-  coord_cartesian(ylim = c(49, 110)) +
-  labs(x = "Age (months)", y = "Height (cm)") +
-  theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  ggplot(piecewise_fit, aes(age, hght, group = id)) +
+    geom_line(aes(y = .fitted), colour = pal$participant, linewidth = 0.45) +
+    geom_line(
+      data = distinct(piecewise_fit, sex, age, .fixed),
+      aes(y = .fixed, group = sex),
+      colour = pal$fitted, linewidth = 1.1
+    ) +
+    geom_vline(
+      xintercept = 12, linetype = "dashed", colour = pal$highlight
+    ) +
+    facet_wrap(vars(sex)) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)") +
+    workshop_theme(pal)
+})
 ```
 
 The knot allows a change in growth rate while keeping predicted height continuous. Compare the bend here with the smooth slowdown in the quadratic fit.

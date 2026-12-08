@@ -7,7 +7,7 @@ render:
 
 # Serve the guide locally.
 preview port="4377":
-    quarto preview --host 127.0.0.1 --port {{port}} --no-browser
+    quarto preview --host 127.0.0.1 --port {{port}} --no-browser --render all
 
 # Run the 100-start searches and save the three model families.
 fit-mixtures:

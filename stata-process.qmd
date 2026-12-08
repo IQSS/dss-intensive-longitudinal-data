@@ -31,7 +31,7 @@ graph save "stata-process-output/intimacy_low.gph", replace
 graph export "stata-process-output/intimacy_low.svg", replace
 ```
 
-![Daily intimacy observations by participant in the low relationship-quality group.](images/process/intimacy_low.svg){fig-alt="Daily intimacy observations by participant in the low relationship-quality group."}
+![Daily intimacy observations by participant in the low relationship-quality group.](images/process/intimacy_low.svg){.stata-figure fig-alt="Daily intimacy observations by participant in the low relationship-quality group."}
 
 **Panel plots for Intimacy for the High Relationship Quality Group**
 
@@ -45,7 +45,7 @@ graph save "stata-process-output/intimacy_high.gph", replace
 graph export "stata-process-output/intimacy_high.svg", replace
 ```
 
-![Daily intimacy observations by participant in the high relationship-quality group.](images/process/intimacy_high.svg){fig-alt="Daily intimacy observations by participant in the high relationship-quality group."}
+![Daily intimacy observations by participant in the high relationship-quality group.](images/process/intimacy_high.svg){.stata-figure fig-alt="Daily intimacy observations by participant in the high relationship-quality group."}
 
 **Panel plots for Low and High Quality Group Combined**
 
@@ -58,7 +58,7 @@ graph save "stata-process-output/combined.gph", replace
 graph export "stata-process-output/combined.svg", replace
 ```
 
-![Daily intimacy trajectories in both relationship-quality groups.](images/process/combined.svg){fig-alt="Daily intimacy trajectories in both relationship-quality groups."}
+![Daily intimacy trajectories in both relationship-quality groups.](images/process/combined.svg){.stata-figure fig-alt="Daily intimacy trajectories in both relationship-quality groups."}
 
 **Panel plots for Conflict for the Low Relationship Quality Group**
 
@@ -72,7 +72,7 @@ graph save "stata-process-output/conflict_low.gph", replace
 graph export "stata-process-output/conflict_low.svg", replace
 ```
 
-![Daily conflict observations by participant in the low relationship-quality group.](images/process/conflict_low.svg){fig-alt="Daily conflict observations by participant in the low relationship-quality group."}
+![Daily conflict observations by participant in the low relationship-quality group.](images/process/conflict_low.svg){.stata-figure fig-alt="Daily conflict observations by participant in the low relationship-quality group."}
 
 **Panel plots for Conflict for the High Relationship Quality Group**
 
@@ -86,7 +86,7 @@ graph save "stata-process-output/conflict_high.gph", replace
 graph export "stata-process-output/conflict_high.svg", replace
 ```
 
-![Daily conflict observations by participant in the high relationship-quality group.](images/process/conflict_high.svg){fig-alt="Daily conflict observations by participant in the high relationship-quality group."}
+![Daily conflict observations by participant in the high relationship-quality group.](images/process/conflict_high.svg){.stata-figure fig-alt="Daily conflict observations by participant in the high relationship-quality group."}
 
 **Panel plots for Low and High Quality Group Combined**
 
@@ -99,7 +99,7 @@ graph save "stata-process-output/conflict_combined.gph", replace
 graph export "stata-process-output/conflict_combined.svg", replace
 ```
 
-![Daily conflict indicators in both relationship-quality groups.](images/process/conflict_combined.svg){fig-alt="Daily conflict indicators in both relationship-quality groups."}
+![Daily conflict indicators in both relationship-quality groups.](images/process/conflict_combined.svg){.stata-figure fig-alt="Daily conflict indicators in both relationship-quality groups."}
 
 ### Fit the diary model with AR(1) errors {#run-causal-process-model-with-ar1-errors}
 
@@ -163,7 +163,7 @@ graph save "stata-process-output/fit_low.gph", replace
 graph export "stata-process-output/fit_low.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for participants in the low-quality group.](images/process/fit_low.svg){fig-alt="Observed intimacy and standardized conflict predictions for participants in the low-quality group."}
+![Observed intimacy and standardized conflict predictions for participants in the low-quality group.](images/process/fit_low.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in the low-quality group."}
 
 **Participant trajectories for Low Relationship Quality Groups**
 
@@ -181,7 +181,7 @@ graph save "stata-process-output/shrink_low.gph", replace
 graph export "stata-process-output/shrink_low.svg", replace
 ```
 
-![Population and individual conflict contrasts for participants in the low-quality group.](images/process/shrink_low.svg){fig-alt="Population and individual conflict contrasts for participants in the low-quality group."}
+![Population and individual conflict contrasts for participants in the low-quality group.](images/process/shrink_low.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in the low-quality group."}
 
 **Panel plots of Intimacy as a Function of Conflict: Raw Data and Model Predictions for the High Relationship Quality Group**
 
@@ -199,7 +199,7 @@ graph save "stata-process-output/fit_high.gph", replace
 graph export "stata-process-output/fit_high.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for participants in the high-quality group.](images/process/fit_high.svg){fig-alt="Observed intimacy and standardized conflict predictions for participants in the high-quality group."}
+![Observed intimacy and standardized conflict predictions for participants in the high-quality group.](images/process/fit_high.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in the high-quality group."}
 
 **Participant trajectories for High Relationship Quality Groups**
 
@@ -217,7 +217,7 @@ graph save "stata-process-output/shrink_high.gph", replace
 graph export "stata-process-output/shrink_high.svg", replace
 ```
 
-![Population and individual conflict contrasts for participants in the high-quality group.](images/process/shrink_high.svg){fig-alt="Population and individual conflict contrasts for participants in the high-quality group."}
+![Population and individual conflict contrasts for participants in the high-quality group.](images/process/shrink_high.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in the high-quality group."}
 
 **Actual and Model-Predicted Conflict and Intimacy: Combined Groups**
 
@@ -230,7 +230,7 @@ graph save "stata-process-output/fit_combined.gph", replace
 graph export "stata-process-output/fit_combined.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for participants in both quality groups.](images/process/fit_combined.svg){fig-alt="Observed intimacy and standardized conflict predictions for participants in both quality groups."}
+![Observed intimacy and standardized conflict predictions for participants in both quality groups.](images/process/fit_combined.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for participants in both quality groups."}
 
 **Spaghetti Plot of Conflict and Intimacy: Combined Groups**
 
@@ -243,7 +243,7 @@ graph save "stata-process-output/shrink_combined.gph", replace
 graph export "stata-process-output/shrink_combined.svg", replace
 ```
 
-![Population and individual conflict contrasts for participants in both quality groups.](images/process/shrink_combined.svg){fig-alt="Population and individual conflict contrasts for participants in both quality groups."}
+![Population and individual conflict contrasts for participants in both quality groups.](images/process/shrink_combined.svg){.stata-figure fig-alt="Population and individual conflict contrasts for participants in both quality groups."}
 
 ### Inspect selected participants {#visualize-results-for-selected-ids-in-low-relationship-quality-group-and-high-relationship-quality-group}
 
@@ -263,7 +263,7 @@ graph save "stata-process-output/quan_fit_low.gph", replace
 graph export "stata-process-output/quan_fit_low.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for selected participants in the low-quality group.](images/process/quan_fit_low.svg){fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the low-quality group."}
+![Observed intimacy and standardized conflict predictions for selected participants in the low-quality group.](images/process/quan_fit_low.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the low-quality group."}
 
 **Participant trajectories for Selected IDs in Low RQ Group after Multilevel Model**
 
@@ -281,7 +281,7 @@ graph save "stata-process-output/quan_shrink_low.gph", replace
 graph export "stata-process-output/quan_shrink_low.svg", replace
 ```
 
-![Population and individual conflict contrasts for selected participants in the low-quality group.](images/process/quan_shrink_low.svg){fig-alt="Population and individual conflict contrasts for selected participants in the low-quality group."}
+![Population and individual conflict contrasts for selected participants in the low-quality group.](images/process/quan_shrink_low.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in the low-quality group."}
 
 **Panel plots for five selected IDs in High RQ Group**
 
@@ -299,7 +299,7 @@ graph save "stata-process-output/quan_fit_high.gph", replace
 graph export "stata-process-output/quan_fit_high.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for selected participants in the high-quality group.](images/process/quan_fit_high.svg){fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the high-quality group."}
+![Observed intimacy and standardized conflict predictions for selected participants in the high-quality group.](images/process/quan_fit_high.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in the high-quality group."}
 
 **Participant trajectories for Selected IDs in High RQ Group after Multilevel Model**
 
@@ -317,7 +317,7 @@ graph save "stata-process-output/quan_shrink_high.gph", replace
 graph export "stata-process-output/quan_shrink_high.svg", replace
 ```
 
-![Population and individual conflict contrasts for selected participants in the high-quality group.](images/process/quan_shrink_high.svg){fig-alt="Population and individual conflict contrasts for selected participants in the high-quality group."}
+![Population and individual conflict contrasts for selected participants in the high-quality group.](images/process/quan_shrink_high.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in the high-quality group."}
 
 **Panel plots for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model**
 
@@ -330,7 +330,7 @@ graph save "stata-process-output/quan_fit_combined.gph", replace
 graph export "stata-process-output/quan_fit_combined.svg", replace
 ```
 
-![Observed intimacy and standardized conflict predictions for selected participants in both quality groups.](images/process/quan_fit_combined.svg){fig-alt="Observed intimacy and standardized conflict predictions for selected participants in both quality groups."}
+![Observed intimacy and standardized conflict predictions for selected participants in both quality groups.](images/process/quan_fit_combined.svg){.stata-figure fig-alt="Observed intimacy and standardized conflict predictions for selected participants in both quality groups."}
 
 **Participant trajectories for Selected IDs in Low RQ Group and High RQ Group after Multilevel Model**
 
@@ -343,11 +343,11 @@ graph save "stata-process-output/quan_shrink_combined.gph", replace
 graph export "stata-process-output/quan_shrink_combined.svg", replace
 ```
 
-![Population and individual conflict contrasts for selected participants in both quality groups.](images/process/quan_shrink_combined.svg){fig-alt="Population and individual conflict contrasts for selected participants in both quality groups."}
+![Population and individual conflict contrasts for selected participants in both quality groups.](images/process/quan_shrink_combined.svg){.stata-figure fig-alt="Population and individual conflict contrasts for selected participants in both quality groups."}
 
 ## Extension: Three-Level Models
 
-The first design uses `data/cfs_1.csv`. The second uses `data/cfs_2.csv`. These assignments illustrate two ways of constructing groups for the diary example. The original relationship-quality measure was observational.
+Save the [mixed-group assignments](data/cfs_1.csv) and the [group-condition assignments by participant](data/cfs_2.csv) in `data/` for the first and second designs, respectively. These assignments illustrate two ways of constructing groups for the diary example. The original relationship-quality measure was observational.
 
 ### People assigned to mixed groups {#randomization-at-the-level-2-persons-id}
 
@@ -363,7 +363,7 @@ merge m:1 id using "stata-process-output/cfs_1.dta", assert(match) nogen
 
 #### Compare group covariance structures {#run-causal-process-model-with-ar1-errors-1}
 
-**No covariances of random effects at level 3**
+**Diagonal covariance matrix**
 
 ```stata
 mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
@@ -371,7 +371,7 @@ mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
     || id: confcw, cov(un) res(ar1, t(time)) reml
 ```
 
-**blocked-diagonal random effects at level 3: allowing for separate covariances in each condition group**
+**Block-diagonal covariance matrix**
 
 ```stata
 generate relqual_confcw = relqual*confcw
@@ -381,12 +381,22 @@ mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
     || id: confcw, cov(un) res(ar1, t(time)) reml
 ```
 
-**unstructured covariances of random effects at level 3**
+**Unstructured covariance matrix**
+
+This last fit estimates all six covariances among the four group effects from 20 groups. On the supplied data, Stata reaches nearly the same restricted log likelihood as R but cannot compute standard errors. Use the simpler fits above for inference. The block reports a convergence failure and lets the do-file continue to the next design. Other errors still stop execution.
 
 ```stata
-mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
+capture noisily mixed intimacy c.time7c c.confcw##i.relqual c.confcb##i.relqual ///
     || group: c.confcw##i.relqual, cov(un) ///
-    || id: confcw, cov(un) res(ar1, t(time)) reml
+    || id: confcw, cov(un) res(ar1, t(time)) reml technique(bfgs) iterate(100)
+local fit_rc = _rc
+if !inlist(`fit_rc', 0, 430) exit `fit_rc'
+if `fit_rc' == 430 {
+    display "Full covariance fit failed to converge. See the simpler fits above."
+}
+else if e(converged) == 0 {
+    display "Full covariance fit failed to converge. See the simpler fits above."
+}
 ```
 
 ### One assigned condition per group {#randomization-at-the-level-3-groups-id}

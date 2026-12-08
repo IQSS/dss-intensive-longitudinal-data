@@ -4,8 +4,11 @@ title: "What do the residuals tell us?"
 
 We will use the height study to check how much a growth curve leaves unexplained. Start by counting the observations at each scheduled age.
 
+Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+
 ```{r}
 library(tidyverse)
+source("models/plot-appearance.R")
 library(nlme)
 
 read_csv("data/bgs_height.csv", show_col_types = FALSE) |>
@@ -33,21 +36,26 @@ Those two measurements are adjacent in the fitted series even though six months 
 Fit the same piecewise mean curve used in the height chapter. Examine normalized residuals after accounting for the fitted correlation and variance.
 
 ```{r}
-#| label: height-residual-acf
-#| fig-alt: "Normalized residual autocorrelation at lags zero through five visits."
 pwmodel <- lme(
   hght ~ (age1 + I(age1^2) + age2) * girl,
   data = bgs_height, random =  ~age1 + I(age1^2) + age2 | id,
   correlation = corAR1(), na.action = na.exclude
 )
+```
 
-nlme::ACF(pwmodel, resType = "normalized", maxLag = 5) |>
-  as_tibble() |>
-  ggplot(aes(lag, ACF)) +
-    geom_hline(yintercept = 0, colour = "grey55") +
-    geom_point(size = 2) +
-    labs(x = "Lag in retained visits", y = "Residual autocorrelation") +
-    theme_minimal()
+```{r}
+#| label: height-residual-acf
+#| fig-alt: "Normalized residual autocorrelation at lags zero through five visits."
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  nlme::ACF(pwmodel, resType = "normalized", maxLag = 5) |>
+    as_tibble() |>
+    ggplot(aes(lag, ACF)) +
+      geom_hline(yintercept = 0, colour = pal$participant) +
+      geom_point(size = 2) +
+      labs(x = "Lag in retained visits", y = "Residual autocorrelation") +
+      workshop_theme(pal)
+})
 ```
 
 Lag zero always equals one. Inspect the remaining lags for a systematic pattern. Persistent autocorrelation would motivate revisiting the time scale or the mean curve before adding more variance parameters.

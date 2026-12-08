@@ -97,9 +97,12 @@ $$
 
 The script uses the [daily diary CSV](data/process.csv).
 
+Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+
 ```{r}
 library(nlme)
 library(tidyverse)
+source("models/plot-appearance.R")
 library(broom.mixed)
 library(marginaleffects)
 library(lmtest)
@@ -140,17 +143,20 @@ Each panel follows one person across 28 diary days in the low relationship-quali
 #| fig-alt: "Intimacy by diary day for participants with low relationship quality."
 #| fig-width: 9
 #| fig-height: 7
-process |>
-  filter(relqual == 0) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "#306786", linewidth = 0.4) +
-    facet_wrap(vars(id), ncol = 6, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(
-      x = "Diary day", y = "Intimacy",
-      title = "Low relationship quality"
-    ) +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  process |>
+    filter(relqual == 0) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      facet_wrap(vars(id), ncol = 6, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(
+        x = "Diary day", y = "Intimacy",
+        title = "Low relationship quality"
+      ) +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 Compare the same outcome across diary days for the high relationship-quality group.
@@ -160,17 +166,20 @@ Compare the same outcome across diary days for the high relationship-quality gro
 #| fig-alt: "Intimacy by diary day for participants with high relationship quality."
 #| fig-width: 9
 #| fig-height: 7
-process |>
-  filter(relqual == 1) |>
-  ggplot(aes(time, intimacy)) +
-    geom_line(colour = "#306786", linewidth = 0.4) +
-    facet_wrap(vars(id), ncol = 8, labeller = label_both) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(
-      x = "Diary day", y = "Intimacy",
-      title = "High relationship quality"
-    ) +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  process |>
+    filter(relqual == 1) |>
+    ggplot(aes(time, intimacy)) +
+      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      facet_wrap(vars(id), ncol = 8, labeller = label_both) +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(
+        x = "Diary day", y = "Intimacy",
+        title = "High relationship quality"
+      ) +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 ### Plot daily conflict
@@ -182,17 +191,20 @@ We generate panel time course plots for conflict for the low relationship qualit
 #| fig-alt: "Conflict by diary day for participants with low relationship quality."
 #| fig-width: 9
 #| fig-height: 7
-process |>
-  filter(relqual == 0) |>
-  ggplot(aes(time, conflict)) +
-    geom_line(colour = "#306786", linewidth = 0.4) +
-    facet_wrap(vars(id), ncol = 6, labeller = label_both) +
-    scale_y_continuous(breaks = 0:1) +
-    labs(
-      x = "Diary day", y = "Conflict",
-      title = "Low relationship quality"
-    ) +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  process |>
+    filter(relqual == 0) |>
+    ggplot(aes(time, conflict)) +
+      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      facet_wrap(vars(id), ncol = 6, labeller = label_both) +
+      scale_y_continuous(breaks = 0:1) +
+      labs(
+        x = "Diary day", y = "Conflict",
+        title = "Low relationship quality"
+      ) +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 We then generate panel time course plots for conflict for the high relationship quality group.
@@ -202,17 +214,20 @@ We then generate panel time course plots for conflict for the high relationship 
 #| fig-alt: "Conflict by diary day for participants with high relationship quality."
 #| fig-width: 9
 #| fig-height: 7
-process |>
-  filter(relqual == 1) |>
-  ggplot(aes(time, conflict)) +
-    geom_line(colour = "#306786", linewidth = 0.4) +
-    facet_wrap(vars(id), ncol = 8, labeller = label_both) +
-    scale_y_continuous(breaks = 0:1) +
-    labs(
-      x = "Diary day", y = "Conflict",
-      title = "High relationship quality"
-    ) +
-    theme_minimal(base_size = 10)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  process |>
+    filter(relqual == 1) |>
+    ggplot(aes(time, conflict)) +
+      geom_line(colour = pal$highlight, linewidth = 0.4) +
+      facet_wrap(vars(id), ncol = 8, labeller = label_both) +
+      scale_y_continuous(breaks = 0:1) +
+      labs(
+        x = "Diary day", y = "Conflict",
+        title = "High relationship quality"
+      ) +
+      workshop_theme(pal, base_size = 10)
+})
 ```
 
 Look for people who report both values of conflict. Their diaries supply direct within-person comparisons.
@@ -308,8 +323,11 @@ Each panel shows one person’s observed scores and fitted contrast. The strip g
 #| fig-alt: "Observed intimacy and fitted conflict contrasts in the low-quality group."
 #| fig-width: 9
 #| fig-height: 7
-filter(diary_lines, quality == "Low") |>
-  plot_conflict_panels()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  filter(diary_lines, quality == "Low") |>
+    plot_conflict_panels(pal = pal)
+})
 ```
 
 ```{r}
@@ -317,20 +335,26 @@ filter(diary_lines, quality == "Low") |>
 #| fig-alt: "Observed intimacy and fitted conflict contrasts in the high-quality group."
 #| fig-width: 9
 #| fig-height: 7
-filter(diary_lines, quality == "High") |>
-  plot_conflict_panels()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  filter(diary_lines, quality == "High") |>
+    plot_conflict_panels(pal = pal)
+})
 ```
 
 ### Population and participant slopes {#population-and-participant-slopes}
 
-The red line shows the population contrast; each grey line shows one participant’s contrast over the conflict values they reported.
+The thicker coral line shows the population contrast. Each grey line shows one participant’s contrast over the conflict values they reported.
 
 ```{r}
 #| label: two-level-population-lines
 #| fig-alt: "Individual conflict contrasts and a population reference by relationship quality."
 #| fig-width: 9
 #| fig-height: 4
-plot_conflict_lines(diary_lines)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  plot_conflict_lines(diary_lines, pal = pal)
+})
 ```
 
 ### Inspect selected participants {#selected-participants}
@@ -351,9 +375,12 @@ diary_profiles |>
 #| fig-alt: "Selected participants in the low-quality group ordered by fitted slope."
 #| fig-width: 9
 #| fig-height: 3.5
-diary_lines |>
-  filter(quality == "Low", id %in% c(45, 8, 47, 46, 41)) |>
-  plot_conflict_panels(columns = 5)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  diary_lines |>
+    filter(quality == "Low", id %in% c(45, 8, 47, 46, 41)) |>
+    plot_conflict_panels(columns = 5, pal = pal)
+})
 ```
 
 ```{r}
@@ -361,9 +388,12 @@ diary_lines |>
 #| fig-alt: "Selected participants in the high-quality group ordered by fitted slope."
 #| fig-width: 9
 #| fig-height: 3.5
-diary_lines |>
-  filter(quality == "High", id %in% c(59, 5, 14, 24, 29)) |>
-  plot_conflict_panels(columns = 5)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  diary_lines |>
+    filter(quality == "High", id %in% c(59, 5, 14, 24, 29)) |>
+    plot_conflict_panels(columns = 5, pal = pal)
+})
 ```
 
 ```{r}
@@ -371,9 +401,12 @@ diary_lines |>
 #| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each quality group."
 #| fig-width: 9
 #| fig-height: 4
-diary_lines |>
-  filter(id %in% c(45, 8, 47, 46, 41, 59, 5, 14, 24, 29)) |>
-  plot_conflict_lines(show_observations = TRUE)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  diary_lines |>
+    filter(id %in% c(45, 8, 47, 46, 41, 59, 5, 14, 24, 29)) |>
+    plot_conflict_lines(show_observations = TRUE, pal = pal)
+})
 ```
 
 Participants differ in the magnitude and sometimes the direction of the conflict contrast. Both variables were recorded the same evening. A next-day question would require aligning today’s conflict with a later outcome and checking the time gap.

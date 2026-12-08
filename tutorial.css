@@ -14,6 +14,19 @@ main math[display="block"] {
   margin-inline: auto;
 }
 
+/* These ggplot renderings already use the reader's selected palette. */
+body.quarto-dark main .dark-content img,
+body.quarto-dark main img.dark-content {
+  filter: none;
+}
+
+/* Give the monochrome Stata exports a charcoal background in dark mode. */
+body.quarto-dark main img.stata-figure {
+  filter: invert(1) contrast(0.73);
+  padding: 0;
+  border: 0;
+}
+
 main h4, main h5, main h6 {
   font-weight: 650;
   line-height: 1.3;

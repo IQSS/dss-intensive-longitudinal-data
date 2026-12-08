@@ -124,9 +124,12 @@ Each row is a weekly score from the simulated [intimacy study](growth.qmd#intima
 
 Load the packages for this example.
 
+Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+
 ```{r}
 library(nlme)
 library(tidyverse)
+source("models/plot-appearance.R")
 library(broom.mixed)
 ```
 
@@ -365,26 +368,29 @@ growth_lines
 #| fig-alt: "Weekly trajectories by treatment group, highlighting the group average and a representative participant."
 #| fig-width: 9
 #| fig-height: 4
-examples <- filter(growth_lines, id %in% c(12, 26))
-ggplot(growth_lines, aes(time, intimacy, group = id)) +
-  geom_point(colour = "grey70", alpha = 0.5, size = 0.8) +
-  geom_line(aes(y = individual), colour = "grey45", linewidth = 0.4) +
-  geom_line(
-    data = distinct(growth_lines, arm, time, population),
-    aes(y = population, group = arm),
-    colour = "#B7472A", linewidth = 1.2
-  ) +
-  geom_point(data = examples, colour = "#24648A", size = 1.4) +
-  geom_line(
-    data = examples, aes(y = individual),
-    colour = "#24648A", linewidth = 0.9
-  ) +
-  facet_wrap(vars(arm)) +
-  labs(x = "Week", y = "Intimacy") +
-  theme_minimal()
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  examples <- filter(growth_lines, id %in% c(12, 26))
+  ggplot(growth_lines, aes(time, intimacy, group = id)) +
+    geom_point(colour = pal$participant, alpha = 0.5, size = 0.8) +
+    geom_line(aes(y = individual), colour = pal$participant, linewidth = 0.4) +
+    geom_line(
+      data = distinct(growth_lines, arm, time, population),
+      aes(y = population, group = arm),
+      colour = pal$fitted, linewidth = 1.2
+    ) +
+    geom_point(data = examples, colour = pal$highlight, size = 1.4) +
+    geom_line(
+      data = examples, aes(y = individual),
+      colour = pal$highlight, linewidth = 0.9
+    ) +
+    facet_wrap(vars(arm)) +
+    labs(x = "Week", y = "Intimacy") +
+    workshop_theme(pal)
+})
 ```
 
-The left-hand panel of the plot shows the control group: The single thick red line is the group average intercept and slope, the many thin black lines are the intercepts and slopes for particular individuals, and the single thick blue line is the intercept and slope for the group representative (at 50% percentile of the slopes). The black points are the observed data points of this group, and the blue points are the observed data points of the group representative. The right-hand panel shows the equivalent for the treatment group and the intercept and slope estimates for its group representative. In this more compact form, it is possible to see that typical individual in both groups are a liitle bit different from each other in their intercepts and slopes (compare the single thick red line between the left-hand and right-hand panels). The typical wife in the control group starts with higher level of intimacy but has a slower increasing rate of change over time than that in the treatment group. There is substantial variation in both intercepts and slopes (compare thin black lines to the thick red line in each panel) but the extent of variations is similar across the two panels. Finally, there is an obvious larger extent of fluctuation around individual predicted growth lines in the right panel than in the left panel, represented well by the group representative on the right and the group representative on the left (compare points to the predicted lines).
+The left-hand panel of the plot shows the control group: The single thick coral line is the group average intercept and slope, the many thin grey lines are the intercepts and slopes for particular individuals, and the single thick blue line is the intercept and slope for the group representative (at 50% percentile of the slopes). The black points are the observed data points of this group, and the blue points are the observed data points of the group representative. The right-hand panel shows the equivalent for the treatment group and the intercept and slope estimates for its group representative. In this more compact form, it is possible to see that typical individual in both groups are a liitle bit different from each other in their intercepts and slopes (compare the single thick coral line between the left-hand and right-hand panels). The typical wife in the control group starts with higher level of intimacy but has a slower increasing rate of change over time than that in the treatment group. There is substantial variation in both intercepts and slopes (compare thin grey lines to the thick coral line in each panel) but the extent of variations is similar across the two panels. Finally, there is an obvious larger extent of fluctuation around individual predicted growth lines in the right panel than in the left panel, represented well by the group representative on the right and the group representative on the left (compare points to the predicted lines).
 
 We get an interesting result that the treatment group has a larger extent of fluctuation around individual predicted growth lines than the control group. This means, it is more likely that there are some structural factors left in the residuals that have not been taken account of by the fixed effects for the treatment group than the control group. One possible such structural factor is the treatment status. Members in the treatment group are intervened by the treatment and they might respond to the intervention in very different ways. Thus, this intervention creates larger deviations from the natural development of growth trajectories for the treatment group.
 

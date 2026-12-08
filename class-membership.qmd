@@ -6,8 +6,11 @@ title: "What does membership in a latent class mean?"
 
 Use the two-class random-slope model as a worked example, then compare it with the three-class fit. Class numbers are labels and may switch between fits.
 
+Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+
 ```{r}
 library(tidyverse)
+source("models/plot-appearance.R")
 time <- read_csv("data/time.csv", show_col_types = FALSE)
 ```
 
@@ -67,7 +70,7 @@ class_probabilities |>
 *Compare observed and smoothed trajectories by assigned class*
 
 ```{r}
-plot_classes <- function(posterior) {
+plot_classes <- function(posterior, pal) {
   time |>
     left_join(
       select(posterior, id, class),
@@ -79,7 +82,8 @@ plot_classes <- function(posterior) {
   base <- ggplot(trajectories, aes(time, intimacy, colour = class)) +
     coord_cartesian(ylim = c(0, 10)) +
     labs(x = "Week", y = "Intimacy", colour = "Latent class") +
-    theme_minimal() +
+    workshop_theme(pal) +
+    scale_colour_manual(values = pal$classes) +
     theme(legend.position = "bottom")
 
   raw <- base +
@@ -89,10 +93,11 @@ plot_classes <- function(posterior) {
   smoothed <- base +
     geom_smooth(aes(group = id), method = "loess", formula = y ~ x,
                 linewidth = 0.4, alpha = 0.5, se = FALSE) +
-    geom_smooth(method = "loess", formula = y ~ x, se = TRUE) +
+    geom_smooth(method = "loess", formula = y ~ x, se = TRUE,
+                fill = pal$band, alpha = 0.6) +
     labs(title = "Smoothed")
 
-  grid.arrange(raw, smoothed, ncol = 2)
+  arrangeGrob(raw, smoothed, ncol = 2)
 }
 ```
 
@@ -103,7 +108,10 @@ plot_classes <- function(posterior) {
 #| fig-alt: "Observed and smoothed trajectories colored by assignment to the two latent classes."
 #| fig-width: 9
 #| fig-height: 4
-plot_classes(posterior_two)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  plot_classes(posterior_two, pal)
+})
 ```
 
 *Three latent classes*
@@ -113,7 +121,10 @@ plot_classes(posterior_two)
 #| fig-alt: "Observed and smoothed trajectories colored by assignment to the three latent classes."
 #| fig-width: 9
 #| fig-height: 4
-plot_classes(posterior_three)
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  plot_classes(posterior_three, pal)
+})
 ```
 
 These LOESS curves summarize observed scores grouped by most likely class. The same scores informed the assignments, so visual separation alone cannot validate the class count.
@@ -144,10 +155,6 @@ Compare residuals against fitted values for each type of prediction, then check 
 *Plot the residuals*
 
 ```{r}
-#| label: mixture-residuals
-#| fig-alt: "Residual versus fitted and normal quantile plots for marginal and participant-specific predictions."
-#| fig-width: 9
-#| fig-height: 7
 # After a refit, use as_tibble(gmm2_2$pred) for the same five columns.
 read_csv("data/mixture-diagnostics.csv", show_col_types = FALSE) |>
   pivot_longer(
@@ -160,39 +167,48 @@ read_csv("data/mixture-diagnostics.csv", show_col_types = FALSE) |>
                         m = "Marginal", ss = "Subject-specific")
   ) ->
 diagnostics
+```
 
-ggplot(diagnostics, aes(pred, resid)) +
-  geom_hline(yintercept = 0, colour = "grey55") +
-  geom_point(alpha = 0.35, size = 0.8) +
-  facet_wrap(vars(prediction), scales = "free") +
-  labs(x = "Predicted intimacy", y = "Residual") +
-  theme_minimal() ->
-scatter
+```{r}
+#| label: mixture-residuals
+#| fig-alt: "Residual versus fitted and normal quantile plots for marginal and participant-specific predictions."
+#| fig-width: 9
+#| fig-height: 7
+#| renderings: [light, dark]
+draw_figure(function(pal) {
+  ggplot(diagnostics, aes(pred, resid)) +
+    geom_hline(yintercept = 0, colour = pal$participant) +
+    geom_point(alpha = 0.35, size = 0.8) +
+    facet_wrap(vars(prediction), scales = "free") +
+    labs(x = "Predicted intimacy", y = "Residual") +
+    workshop_theme(pal) ->
+  scatter
 
-diagnostics |>
-  arrange(prediction, resid) |>
-  mutate(
-    p = (row_number() - 0.375) / (n() + 0.25),
-    theoretical = qnorm(p),
-    standardized = (resid - mean(resid)) / sd(resid),
-    band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical),
-    .by = prediction
-  ) |>
-  ggplot(aes(theoretical, standardized)) +
-    geom_ribbon(
-      aes(ymin = theoretical - band, ymax = theoretical + band),
-      fill = "grey85"
-    ) +
-    geom_abline(slope = 1, intercept = 0, colour = "grey50") +
-    geom_point(alpha = 0.45, size = 0.8) +
-    facet_wrap(vars(prediction)) +
-    labs(
-      x = "Theoretical normal quantile", y = "Standardized residual"
-    ) +
-    theme_minimal() ->
-qq
+  diagnostics |>
+    arrange(prediction, resid) |>
+    mutate(
+      p = (row_number() - 0.375) / (n() + 0.25),
+      theoretical = qnorm(p),
+      standardized = (resid - mean(resid)) / sd(resid),
+      band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical),
+      .by = prediction
+    ) |>
+    ggplot(aes(theoretical, standardized)) +
+      geom_ribbon(
+        aes(ymin = theoretical - band, ymax = theoretical + band),
+        fill = pal$band
+      ) +
+      geom_abline(slope = 1, intercept = 0, colour = pal$participant) +
+      geom_point(alpha = 0.45, size = 0.8) +
+      facet_wrap(vars(prediction)) +
+      labs(
+        x = "Theoretical normal quantile", y = "Standardized residual"
+      ) +
+      workshop_theme(pal) ->
+  qq
 
-grid.arrange(scatter, qq, nrow = 2)
+  arrangeGrob(scatter, qq, nrow = 2)
+})
 ```
 
 ### Interpret the class profiles {#visualize-fit-statistics-1}

@@ -36,37 +36,38 @@ diary_predictions <- function(diary, profiles) {
 }
 
 # ---- diary-plot-functions
-plot_conflict_panels <- function(rows, columns = 6) {
+plot_conflict_panels <- function(rows, columns = 6, pal = plot_palettes$light) {
   ggplot(rows, aes(conflict, intimacy)) +
-    geom_point(colour = "grey40", alpha = 0.45, size = 1) +
+    geom_point(colour = pal$participant, alpha = 0.45, size = 1) +
     geom_line(
       data = distinct(rows, panel, conflict, predicted),
       aes(y = predicted, group = panel),
-      colour = "#B7472A", linewidth = 0.75
+      colour = pal$fitted, linewidth = 0.75
     ) +
     facet_wrap(vars(panel), ncol = columns) +
     scale_x_continuous(breaks = 0:1) +
     coord_cartesian(ylim = c(0, 10)) +
     labs(x = "Conflict today (0 = no, 1 = yes)", y = "Intimacy") +
-    theme_minimal(base_size = 10)
+    workshop_theme(pal, base_size = 10)
 }
 
-plot_conflict_lines <- function(rows, show_observations = FALSE) {
+plot_conflict_lines <- function(rows, show_observations = FALSE,
+                                pal = plot_palettes$light) {
   individual_lines <- distinct(rows, id, quality, conflict, predicted)
   population_lines <- distinct(rows, quality, conflict, typical)
   ggplot(rows, aes(conflict, intimacy)) +
     (if (show_observations)
-      geom_point(colour = "grey55", size = 1, alpha = 0.35)) +
+      geom_point(colour = pal$participant, size = 1, alpha = 0.35)) +
     geom_line(
       data = individual_lines, aes(y = predicted, group = id),
-      colour = "grey50", linewidth = 0.5
+      colour = pal$participant, linewidth = 0.5
     ) +
     geom_line(
       data = population_lines, aes(y = typical, group = quality),
-      colour = "#B7472A", linewidth = 1.2
+      colour = pal$fitted, linewidth = 1.2
     ) +
     facet_wrap(vars(quality), labeller = label_both) +
     scale_x_continuous(breaks = 0:1) +
     labs(x = "Conflict today (0 = no, 1 = yes)", y = "Intimacy") +
-    theme_minimal()
+    workshop_theme(pal)
 }

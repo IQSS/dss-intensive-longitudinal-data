@@ -27,7 +27,7 @@ Familiarity with linear regression, interactions, and running an R script is hel
 ## III. Studying within-person associations
 
 7. [Is intimacy different on days with conflict?](within-person-process.qmd) Separate within-person and between-person associations in nightly diaries. [Stata appendix](stata-process.qmd).
-8. [What changes when people are nested in groups?](three-level.qmd) Compare two constructed grouping designs using the contributor’s saved results. The original group assignments are pending.
+8. [What changes when people are nested in groups?](three-level.qmd) Compare two constructed grouping designs by fitting the diary models to both sets of supplied group assignments.
 
 ## Sources for the examples
 
