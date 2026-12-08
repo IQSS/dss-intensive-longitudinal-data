@@ -6,7 +6,7 @@ title: "How does growth rate change with age?"
 
 Children may gain height rapidly in infancy and more slowly later. Start with the observations, then compare two descriptions of the slowdown: one smooth quadratic curve and a curve that changes form at 12 months.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [child height measurements](data/child-height.csv){download="child-height.csv"} and save the CSV in `data/`. Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(tidyverse)
@@ -22,7 +22,7 @@ library(marginaleffects)
 One row represents a scheduled visit. Age is measured in months and height in centimeters.
 
 ```{r}
-read_csv("data/bgs_height.csv", show_col_types = FALSE) |>
+read_csv("data/child-height.csv", show_col_types = FALSE) |>
   mutate(
     age0 = (age - 18) / 12,
     sex = factor(girl, levels = 0:1, labels = c("Boys", "Girls"))
@@ -32,7 +32,7 @@ bgs_height
 slice_head(bgs_height, n = 10)
 ```
 
-Of 747 scheduled visits for 83 children, 581 have an observed height. Age is measured at uneven intervals. The fitted model uses observed heights; `na.exclude` preserves alignment when returning residuals. [Inspect the missing visits](residuals.qmd).
+Of 747 scheduled visits for 83 children, 581 have an observed height. Age is measured at uneven intervals. The fitted model uses observed heights; `na.exclude` preserves alignment when returning residuals. Inspect the missing visits in [Chapter 3 (Residuals and timing)](residuals.qmd).
 
 **Panel plots for boys**
 

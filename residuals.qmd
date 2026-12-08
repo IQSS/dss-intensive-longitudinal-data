@@ -4,14 +4,14 @@ title: "What do the residuals tell us?"
 
 We will use the height study to check how much a growth curve leaves unexplained. Start by counting the observations at each scheduled age.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [child height measurements](data/child-height.csv){download="child-height.csv"} and save the CSV in `data/`. Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(tidyverse)
 source("models/plot-appearance.R")
 library(nlme)
 
-read_csv("data/bgs_height.csv", show_col_types = FALSE) |>
+read_csv("data/child-height.csv", show_col_types = FALSE) |>
   mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) ->
 bgs_height
 ```
@@ -33,7 +33,7 @@ Those two measurements are adjacent in the fitted series even though six months 
 
 ## Check the fitted residuals
 
-Fit the same piecewise mean curve used in the height chapter. Examine normalized residuals after accounting for the fitted correlation and variance.
+Fit the same piecewise mean curve used in [Chapter 2 (Height and age)](height-growth.qmd#extension-a-piecewise-growth-curve-model). Examine normalized residuals after accounting for the fitted correlation and variance.
 
 ```{r}
 pwmodel <- lme(

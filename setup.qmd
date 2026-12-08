@@ -1,0 +1,59 @@
+---
+title: "Setup and downloads"
+---
+
+## Set up your project folder
+
+If you’re working through individual chapters, create a workshop folder with two subfolders, `data/` for the datasets and saved model results and `models/` for the R scripts. The tables below show which files each chapter uses. You can also download each file from the chapter itself. If you download a ZIP, copy the extracted files into the matching `data/` or `models/` folder.
+
+Set the workshop folder as your working directory in R or Stata. If you already have the full tutorial project, use its top-level folder as your working directory. It already contains the files.
+
+## Install the R packages
+
+If you have the full tutorial project, run `renv::restore()` in the R console to install the package versions used in the workshop.
+
+If you’re running an individual chapter in R, look for package names in the chapter and its scripts. For example, `library(tidyverse)` uses the tidyverse package, and `gt::gt()` uses the gt package. To install them, type `install.packages(c("tidyverse", "gt"))` in the R console. Install the packages your chapter uses once, then run the code in order in a fresh R session. If you’re using Stata, skip this step.
+
+## Example data
+
+Save these CSV files in `data/`.
+
+[Download all example data (ZIP)](downloads/example-data.zip){download="example-data.zip"}
+
+| Download | Used in |
+|---|---|
+| [Weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} | Chapters 1, 4, 5, and 6 and Stata Appendix A |
+| [Child height measurements](data/child-height.csv){download="child-height.csv"} | Chapters 2 and 3 |
+| [Nightly diaries](data/nightly-diaries.csv){download="nightly-diaries.csv"} | Chapters 7 and 8 and Stata Appendix B |
+| [Participant assignments to mixed groups](data/cfs_1.csv){download="cfs_1.csv"} | Chapter 8 and Stata Appendix B, first design |
+| [Participant assignments to groups with a shared condition](data/cfs_2.csv){download="cfs_2.csv"} | Chapter 8 and Stata Appendix B, second design |
+| [Condition assigned to each group](data/dt.csv){download="dt.csv"} | Chapter 8, second design |
+
+## Saved results for Chapter 6
+
+Save these files in `data/` to explore class membership and check model fit without having to fit the models yourself.
+
+[Download all Chapter 6 results (ZIP)](downloads/chapter-6-results.zip){download="chapter-6-results.zip"}
+
+| Download | What it contains |
+|---|---|
+| [Two-class probabilities (CSV)](data/mixture-classes-2.csv){download="mixture-classes-2.csv"} | Each participant’s probability of belonging to each of two classes |
+| [Three-class probabilities (CSV)](data/mixture-classes-3.csv){download="mixture-classes-3.csv"} | Each participant’s probability of belonging to each of three classes |
+| [Two-class model fit (RDS)](data/mixture-two-class.rds){download="mixture-two-class.rds"} | The fitted R model used to calculate the estimates table |
+| [Two-class model diagnostics (CSV)](data/mixture-diagnostics.csv){download="mixture-diagnostics.csv"} | Predictions and residuals for each weekly observation |
+
+## R scripts
+
+Save these files in `models/`. The three scripts for Chapter 5 are optional if you’re working through the saved results.
+
+[Download all R scripts (ZIP)](downloads/r-scripts.zip){download="r-scripts.zip"}
+
+| Download | Used in |
+|---|---|
+| [Plot appearance function](models/plot-appearance.R){download="plot-appearance.R"} | Chapters 1–4 and 6–8 |
+| [Known-group model estimates](models/group-estimates.R){download="group-estimates.R"} | Chapter 4 |
+| [Fit the latent class growth models](models/lcga.R){download="lcga.R"} | Chapter 5 |
+| [Fit the random-intercept mixture models](models/gmm-intercept.R){download="gmm-intercept.R"} | Chapter 5 |
+| [Fit the random-intercept and random-slope mixture models](models/gmm-slope.R){download="gmm-slope.R"} | Chapter 5 |
+| [Two-class model estimates](models/mixture-estimates.R){download="mixture-estimates.R"} | Chapter 6 |
+| [Diary plotting functions](models/diary-plots.R){download="diary-plots.R"} | Chapters 7 and 8 |

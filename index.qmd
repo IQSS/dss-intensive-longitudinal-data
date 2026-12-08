@@ -2,33 +2,37 @@
 title: "Intensive Longitudinal Data Analysis"
 ---
 
-Repeated measurements let us ask two different questions. How does an outcome change for the same person over time? And on days when something changes for that person, how does their outcome differ? This workshop uses multilevel models, weekly intimacy scores, child height measurements, and nightly diaries to answer both.
+Longitudinal data let us ask three related questions about change. How does a person’s outcome change over time? Do people or groups follow different patterns of change? Does a person’s outcome change more in some situations than in others?
+
+To answer these questions, we use multilevel models. In Part I, we examine how intimacy changes from week to week in a simulated couples-therapy trial and how children’s growth rates vary with age. In Part II, we return to the weekly intimacy scores to compare couples assigned to therapy with those on a waiting list and look for distinct patterns of change. In Part III, we use nightly diaries to ask whether people feel less close to their partners on days with conflict than on days without it.
+
+{{< include _diary-banner.qmd >}}
 
 ## Start the workshop
 
-Familiarity with linear regression, interactions, and running an R script is helpful. For a first session, work through [weekly growth](growth.qmd) and then [daily conflict and intimacy](within-person-process.qmd). Each chapter starts with the data and packages it needs. Run its code in order in a fresh session. The Stata appendices demonstrate the same two core examples.
+Familiarity with linear regression, interactions, and running an R script is helpful. For a first session, work through [Chapter 1 (Weekly growth)](growth.qmd) and then [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd). Each chapter starts with the data and R packages it needs. Run its code in order in a fresh session. The Stata appendices demonstrate the same two core examples.
 
-1. Make a project folder and a `data/` subfolder. Download the [weekly scores](data/time.csv), [height measurements](data/bgs_height.csv), or [daily diaries](data/process.csv) for your chapter. Set the project folder as your working directory.
-2. If you have the project checkout, run `renv::restore()` once to install the pinned R packages. If following a page on its own, install the packages it loads. Chapters using additional files link to them at the point of use. Save downloaded helper scripts under `models/`.
-3. Start with one participant’s observations, then compare the fitted group and participant predictions. Use the **Try it** prompts to check your interpretation.
+Use [Setup and downloads](setup.qmd) to get the data and scripts for your chapter. Start with one participant’s observations, then compare the fitted group and participant predictions. Use the **Try it** prompts to check your interpretation.
 
 ## I. Modeling change over time
 
-1. [How does intimacy change over time?](growth.qmd) Estimate change in two study arms and see why individual slopes shrink. [Stata appendix](stata-growth.qmd).
-2. [How does growth rate change with age?](height-growth.qmd) Compare quadratic and piecewise descriptions of early childhood growth.
-3. [What do the residuals tell us?](residuals.qmd) Count missed visits, inspect residual autocorrelation, and model differences in residual spread.
+- [Chapter 1 (How does intimacy change over time?)](growth.qmd) Estimate change in two study arms and see why individual slopes shrink. [Stata Appendix A](stata-growth.qmd).
+- [Chapter 2 (How does growth rate change with age?)](height-growth.qmd) Compare quadratic and piecewise descriptions of early childhood growth.
+- [Chapter 3 (What do the residuals tell us?)](residuals.qmd) Count missed visits, inspect residual autocorrelation, and model differences in residual spread.
 
 ## II. Understanding differences in growth
 
-4. [Do known groups differ in how they change?](growth-differences.qmd) Compare mean trajectories, participant variability, and residual spread.
-5. [How many latent trajectories do the data support?](latent-trajectories.qmd) Compare model families and class counts. Saved results let you skip the computationally intensive searches.
-6. [What does membership in a latent class mean?](class-membership.qmd) Interpret probabilities, fitted trajectories, and classification uncertainty.
+- [Chapter 4 (Do known groups differ in how they change?)](growth-differences.qmd) Compare mean trajectories, participant variability, and residual spread.
+- [Chapter 5 (How many latent trajectories do the data support?)](latent-trajectories.qmd) Compare model families and class counts. Saved results let you skip the computationally intensive searches.
+- [Chapter 6 (What does membership in a latent class mean?)](class-membership.qmd) Interpret probabilities, fitted trajectories, and classification uncertainty.
 
 ## III. Studying within-person associations
 
-7. [Is intimacy different on days with conflict?](within-person-process.qmd) Separate within-person and between-person associations in nightly diaries. [Stata appendix](stata-process.qmd).
-8. [What changes when people are nested in groups?](three-level.qmd) Compare two constructed grouping designs by fitting the diary models to both sets of supplied group assignments.
+- [Chapter 7 (Is intimacy different on days with conflict?)](within-person-process.qmd) Separate within-person and between-person associations in nightly diaries. [Stata Appendix B](stata-process.qmd).
+- [Chapter 8 (What changes when people are nested in groups?)](three-level.qmd) Compare two constructed grouping designs by fitting the diary models to both sets of supplied group assignments.
 
 ## Sources for the examples
 
-The weekly intimacy and nightly diary examples follow Chapters 4 and 5 of Niall Bolger and Jean-Philippe Laurenceau’s *Intensive Longitudinal Methods* (2013). Their companion site provides datasets and syntax. The height CSV is the workshop contributor’s supplied extract. [Book companion materials](https://intensivelongitudinal.com/datasets.html)
+The weekly intimacy and nightly diary examples are adapted from the [data and analysis code](https://intensivelongitudinal.com/datasets.html) for Chapters 4 and 5 of Niall Bolger and Jean-Philippe Laurenceau’s *Intensive Longitudinal Methods* (2013).
+
+The workshop author provided the height measurements used in Chapters 2 and 3.

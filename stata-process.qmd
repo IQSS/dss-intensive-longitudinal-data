@@ -2,16 +2,16 @@
 title: "Stata Appendix: Within-Person Processes"
 ---
 
-Run these commands in order in a do-file from the project directory. The figures use the supplied nightly diary data. [Return to daily conflict and intimacy](within-person-process.qmd).
+Run these commands in order in a do-file from the project directory. The figures use the supplied nightly diary data. Return to [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd).
 
 ## Daily conflict and intimacy example
 ### Visualize data before analysis
 
-Read the example data from `data/process.csv`.
+Download the [nightly diaries](data/nightly-diaries.csv){download="nightly-diaries.csv"} and save the CSV in `data/`.
 
 ```stata
 capture mkdir "stata-process-output"
-import delimited "data/process.csv", clear
+import delimited "data/nightly-diaries.csv", clear
 isid id time, sort
 label define treatlabel 0 "Low", modify
 label define treatlabel 1 "High", modify
@@ -347,7 +347,7 @@ graph export "stata-process-output/quan_shrink_combined.svg", replace
 
 ## Extension: Three-Level Models
 
-Save the [mixed-group assignments](data/cfs_1.csv) and the [group-condition assignments by participant](data/cfs_2.csv) in `data/` for the first and second designs, respectively. These assignments illustrate two ways of constructing groups for the diary example. The original relationship-quality measure was observational.
+Save the [mixed-group assignments](data/cfs_1.csv){download="cfs_1.csv"} and the [group-condition assignments by participant](data/cfs_2.csv){download="cfs_2.csv"} in `data/` for the first and second designs, respectively. These assignments illustrate two ways of constructing groups for the diary example. The original relationship-quality measure was observational.
 
 ### People assigned to mixed groups {#randomization-at-the-level-2-persons-id}
 

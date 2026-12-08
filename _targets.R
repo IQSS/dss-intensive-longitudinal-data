@@ -7,7 +7,7 @@ fit_family <- function(script, input) {
 }
 
 list(
-  tar_target(weekly_scores, "data/time.csv", format = "file"),
+  tar_target(weekly_scores, "data/weekly-intimacy.csv", format = "file"),
   tar_target(lcga_script, "models/lcga.R", format = "file"),
   tar_target(intercept_script, "models/gmm-intercept.R", format = "file"),
   tar_target(slope_script, "models/gmm-slope.R", format = "file"),

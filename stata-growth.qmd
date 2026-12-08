@@ -2,13 +2,15 @@
 title: "Stata Appendix: The Basic Linear Growth Model"
 ---
 
-Run the commands in order in a do-file from the project directory. The figures below were generated with these commands and the supplied weekly data. [Return to weekly growth](growth.qmd).
+Run the commands in order in a do-file from the project directory. The figures below were generated with these commands and the supplied weekly data. Return to [Chapter 1 (Weekly growth)](growth.qmd).
 
 ## Read the weekly data
 
+Download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`.
+
 ```stata
 capture mkdir "stata-growth-output"
-import delimited "data/time.csv", clear
+import delimited "data/weekly-intimacy.csv", clear
 isid id time, sort
 label define treatlabel 0 "Control", modify
 label define treatlabel 1 "Treatment", modify

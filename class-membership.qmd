@@ -6,15 +6,15 @@ title: "What does membership in a latent class mean?"
 
 Use the two-class random-slope model as a worked example, then compare it with the three-class fit. Class numbers are labels and may switch between fits.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`. Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(tidyverse)
 source("models/plot-appearance.R")
-time <- read_csv("data/time.csv", show_col_types = FALSE)
+time <- read_csv("data/weekly-intimacy.csv", show_col_types = FALSE)
 ```
 
-Download the saved probabilities for the [two-class model](data/mixture-classes-2.csv) and the [three-class model](data/mixture-classes-3.csv). Each table contains all 50 participants. After a refit, the same table is available as `as_tibble(gmm2_2$pprob)` or `as_tibble(gmm2_3$pprob)`. The ID column links each person’s most likely class to their weekly scores.
+Download the saved probabilities for the [two-class model](data/mixture-classes-2.csv){download="mixture-classes-2.csv"} and the [three-class model](data/mixture-classes-3.csv){download="mixture-classes-3.csv"}. Each table contains all 50 participants. After a refit, the same table is available as `as_tibble(gmm2_2$pprob)` or `as_tibble(gmm2_3$pprob)`. The ID column links each person’s most likely class to their weekly scores.
 
 ```{r}
 library(gridExtra)
@@ -131,7 +131,7 @@ These LOESS curves summarize observed scores grouped by most likely class. The s
 
 ## Read the two-class model estimates {#parameter-estimates-of-this-model}
 
-Read the [saved two-class fit](data/mixture-two-class.rds) and extract its coefficients, uncertainty, and variance components. Standard errors accompany the class means and changes. Save the [extraction function](models/mixture-estimates.R) in `models/` to run the example locally.
+Read the [saved two-class fit](data/mixture-two-class.rds){download="mixture-two-class.rds"} and extract its coefficients, uncertainty, and variance components. Standard errors accompany the class means and changes. Save the [extraction function](models/mixture-estimates.R){download="mixture-estimates.R"} in `models/` to run the example locally.
 
 ```{r}
 source("models/mixture-estimates.R")
@@ -150,7 +150,7 @@ The classes start at similar levels and differ mainly in change over the study. 
 ## Check the fitted trajectories {#visualize-results-of-this-model}
 ### Residual diagnostics {#visualize-residuals}
 
-Compare residuals against fitted values for each type of prediction, then check the normal quantile plots for curvature or unusual tails. The [diagnostic data](data/mixture-diagnostics.csv) come from the two-class fit.
+Compare residuals against fitted values for each type of prediction, then check the normal quantile plots for curvature or unusual tails. The [diagnostic data](data/mixture-diagnostics.csv){download="mixture-diagnostics.csv"} come from the two-class fit.
 
 *Plot the residuals*
 

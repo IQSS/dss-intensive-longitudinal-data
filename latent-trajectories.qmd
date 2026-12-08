@@ -13,7 +13,7 @@ for (script in c("lcga", "gmm-intercept", "gmm-slope")) {
 
 ## From observed groups to latent classes {#growth-mixture-modeling-for-group-differences}
 
-The model comparisons use the author’s saved results. The plots use the class assignments and model specification for those fits. Download the R scripts for [latent class growth analysis](models/lcga.R), [random intercepts](models/gmm-intercept.R), or [random intercepts and slopes](models/gmm-slope.R) to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
+The model comparisons use the author’s saved results. The plots use the class assignments and model specification for those fits. Download the R scripts for [latent class growth analysis](models/lcga.R){download="lcga.R"}, [random intercepts](models/gmm-intercept.R){download="gmm-intercept.R"}, or [random intercepts and slopes](models/gmm-slope.R){download="gmm-slope.R"} to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
 
 In the known-group analysis we knew each participant’s treatment arm before fitting the model. Here class membership is unobserved. A mixture model estimates class-specific trajectories and a probability of belonging to each class for each participant.
 
@@ -22,13 +22,13 @@ In the known-group analysis we knew each participant’s treatment arm before fi
 Ask three questions before interpreting a class.
 1. How much variation should be permitted within each class?
 2. How many classes does the evidence support within that family?
-3. How confidently can we classify individuals? [Class membership](class-membership.qmd) takes up this last question.
+3. How confidently can we classify individuals? [Chapter 6 (Class membership)](class-membership.qmd) takes up this last question.
 
 With just 50 people, changes in the assumptions about participant variation can change how many classes appear useful.
 
 ### A growth curve within each class {#growth-mixture-multilevel-model-mixed-effects-model-equations}
 
-The growth mixture linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each class. Within each class, the level-1 model is similar to the linear growth model in the previous chapter, but with an additional class-specific designation given by the superscript (k). The level-1 model is specified as:
+The growth mixture linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each class. Within each class, the level-1 model is similar to the linear growth model in [Chapter 1 (Weekly growth)](growth.qmd#multilevel-model-mixed-effects-model-equations), but with an additional class-specific designation given by the superscript (k). The level-1 model is specified as:
 
 Level 1:
 
@@ -89,7 +89,7 @@ Fit one through four classes in each family. Check convergence first, then compa
 
 ## Fit the candidate models {#intimacy-treatment-example-1}
 
-The examples use the same weekly scores. Inspect the saved results here, or run a family separately from the project directory.
+To run a model yourself, download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`. Inspect the saved results here, or run a family separately from the project directory.
 
 Each multiclass grid search tries 100 starting values, keeps the most promising initial fit, then continues optimization from that fit. The one-class model initializes the search. [Grid search documentation](https://cecileproust-lima.github.io/lcmm/reference/gridsearch.html)
 
@@ -97,7 +97,7 @@ Inspect the comparison across families after the optional fitting details below.
 
 ```{r}
 library(tidyverse)
-time <- read_csv("data/time.csv", show_col_types = FALSE)
+time <- read_csv("data/weekly-intimacy.csv", show_col_types = FALSE)
 ```
 
 Load the packages for this example.
@@ -279,11 +279,11 @@ Among the converged fits, the lowest BIC is 2861.46 for the two-class LCGA. With
 
 <details><summary>Check your answer</summary>
 
-Within GMM-2 it favors one class. The next chapter uses its two-class fit to teach interpretation and classification uncertainty.
+Within GMM-2 it favors one class. [Chapter 6 (Class membership)](class-membership.qmd) uses its two-class fit to teach interpretation and classification uncertainty.
 
 </details>
 
-[Continue to class membership](class-membership.qmd).
+Continue to [Chapter 6 (Class membership)](class-membership.qmd).
 
 ## References {#references}
 

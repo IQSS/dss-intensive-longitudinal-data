@@ -1,8 +1,11 @@
 project:
   type: dss-theme
   output-dir: _site
+  pre-render:
+    - python3 scripts/build-downloads.py
   render:
     - index.qmd
+    - setup.qmd
     - growth.qmd
     - height-growth.qmd
     - residuals.qmd
@@ -17,6 +20,7 @@ project:
     - /data/*.csv
     - /data/mixture-two-class.rds
     - /models/*.R
+    - /downloads/*.zip
     - "!source-original/**"
     - "!reference-results/**"
     - "!renv/**"
@@ -32,6 +36,8 @@ website:
     contents:
       - text: Overview
         href: index.qmd
+      - text: Setup and downloads
+        href: setup.qmd
       - section: "I. Modeling change over time"
         contents:
           - text: "1. Weekly growth"

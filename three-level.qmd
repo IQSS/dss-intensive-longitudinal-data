@@ -4,13 +4,13 @@ title: "What changes when people are nested in groups?"
 
 ## Two ways to construct a third level {#extension-three-level-models}
 
-[Companion Stata example for the three-level designs](stata-process.qmd#extension-three-level-models).
+[Three-level designs in Stata Appendix B](stata-process.qmd#extension-three-level-models).
 
-Start with the [nightly diary data](data/process.csv). For the first design, download the [mixed-group assignments](data/cfs_1.csv). For the second, download the [participant assignments](data/cfs_2.csv) and [group conditions](data/dt.csv). Save the files in `data/` and run the examples in order.
+Start with the [nightly diary data](data/nightly-diaries.csv){download="nightly-diaries.csv"}. For the first design, download the [mixed-group assignments](data/cfs_1.csv){download="cfs_1.csv"}. For the second, download the [participant assignments](data/cfs_2.csv){download="cfs_2.csv"} and [group conditions](data/dt.csv){download="dt.csv"}. Save the files in `data/` and run the examples in order.
 
-Use the [diary plotting functions](models/diary-plots.R) from the previous chapter. Save the script in `models/` for a local R session.
+Use the [diary plotting functions](models/diary-plots.R){download="diary-plots.R"} from [Chapter 7 (Daily conflict and intimacy)](within-person-process.qmd). Save the script in `models/` for a local R session.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(nlme)
@@ -22,7 +22,7 @@ library(lmtest)
 ```
 
 ```{r}
-process <- read_csv("data/process.csv", show_col_types = FALSE)
+process <- read_csv("data/nightly-diaries.csv", show_col_types = FALSE)
 ```
 
 ```{r}

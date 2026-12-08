@@ -10,6 +10,7 @@ TASKS.md
 .RData
 /.quarto/
 /_site
+/downloads/
 /_book
 /site_libs/
 

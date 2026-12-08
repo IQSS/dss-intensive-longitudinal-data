@@ -34,11 +34,11 @@ if (Object.hasOwn(movedSections, section)) {
 
 ## Compare growth in the treatment arms {#overview}
 
-The weekly treatment study provides two known groups. The [first growth model](growth.qmd) allowed their average trajectories to differ. Here we also ask whether people vary more within one arm, or fluctuate more from week to week.
+The weekly treatment study provides two known groups. The growth model in [Chapter 1 (Weekly growth)](growth.qmd) allowed their average trajectories to differ. Here we also ask whether people vary more within one arm, or fluctuate more from week to week.
 
 ## Which parameters could differ? {#multiple-groups-modeling-for-group-differences}
 
-We use the intimacy treatment dataset for demonstration, the same data used in the previous chapter.
+We use the intimacy treatment dataset for demonstration, the same data used in [Chapter 1 (Weekly growth)](growth.qmd#a-basic-linear-growth-model).
 
 ### Research questions {#research-questions}
 
@@ -51,7 +51,7 @@ Fit a sequence of models that relax one set of equality constraints at a time.
 
 ### Write a model for each arm {#multiple-groups-multilevel-model-mixed-effects-model-equations}
 
-The multiple-groups linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each group. Within each group, the level-1 model is similar to the linear growth model in the previous chapter, but with an additional group-specific designation given by the superscript (g). The level-1 model is specified as:
+The multiple-groups linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each group. Within each group, the level-1 model is similar to the linear growth model in [Chapter 1 (Weekly growth)](growth.qmd#multilevel-model-mixed-effects-model-equations), but with an additional group-specific designation given by the superscript (g). The level-1 model is specified as:
 
 Level 1:
 
@@ -104,7 +104,7 @@ In essence, the data are split by the grouping variable—the treatment status, 
 
 Compare four models in order of increasing flexibility.
 
-The first model (M1) is the *invariance* model where all estimated parameters are invariant (identical) across groups. This model has the fewest parameters (simplest model) and is even simpler than the linear growth model with time-invariant covariate (treatment status) described in the previous chapter. One set of parameters is used to describe change, without any group specificity.
+The first model (M1) is the *invariance* model where all estimated parameters are invariant (identical) across groups. This model has the fewest parameters (simplest model) and is even simpler than the linear growth model with time-invariant covariate (treatment status) described in [Chapter 1 (Weekly growth)](growth.qmd#multilevel-model-mixed-effects-model-equations). One set of parameters is used to describe change, without any group specificity.
 
 M2 estimates a separate mean intercept and slope for each arm. Participant covariance and residual spread are shared.
 
@@ -116,7 +116,7 @@ These comparisons separate differences in the average trajectory, differences am
 
 ## Fit the known-group models {#intimacy-treatment-example}
 
-Each row is a weekly score from the simulated [intimacy study](growth.qmd#intimacy-treatment-example).
+Each row is a weekly score from the simulated intimacy study in [Chapter 1 (Weekly growth)](growth.qmd#intimacy-treatment-example).
 
 ### Prepare the weekly observations {#run-multiple-groups-linear-growth-model-with-ar1-errors}
 
@@ -124,7 +124,7 @@ Each row is a weekly score from the simulated [intimacy study](growth.qmd#intima
 
 Load the packages for this example.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(nlme)
@@ -133,10 +133,10 @@ source("models/plot-appearance.R")
 library(broom.mixed)
 ```
 
-*Load the time course data and create another grouping variable*
+Download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`. Load it and create the control-arm indicator.
 
 ```{r}
-read_csv("data/time.csv", show_col_types = FALSE) |>
+read_csv("data/weekly-intimacy.csv", show_col_types = FALSE) |>
   mutate(control = 1 - treatment) ->
 time
 
@@ -238,7 +238,7 @@ summary(mg4.approach1.nlme)
 
 ## Read the group estimates {#results}
 
-Summarize the fitted means, participant variability, and residual variation by arm. Standard errors appear in parentheses for fixed effects. The [extraction function](models/group-estimates.R) reads these quantities from each fitted model.
+Summarize the fitted means, participant variability, and residual variation by arm. Standard errors appear in parentheses for fixed effects. The [extraction function](models/group-estimates.R){download="group-estimates.R"} reads these quantities from each fitted model.
 
 ```{r}
 library(gt)
@@ -294,7 +294,7 @@ map_dfr(fits, function(model) {
   sub_missing(missing_text = "—")
 ```
 
-Allowing separate mean trajectories gives *p* = .089. Allowing separate participant covariance matrices gives *p* = .528. These data leave uncertainty about both differences. Separate residual scales improve fit over M3 (*p* = .019). The [treatment contrast](growth.qmd#change-by-treatment) gives the size and uncertainty of the estimated difference in change.
+Allowing separate mean trajectories gives *p* = .089. Allowing separate participant covariance matrices gives *p* = .528. These data leave uncertainty about both differences. Separate residual scales improve fit over M3 (*p* = .019). The treatment contrast in [Chapter 1 (Weekly growth)](growth.qmd#change-by-treatment) gives the size and uncertainty of the estimated difference in change.
 
 **Try it.** Which comparison tests whether participants have more week-to-week fluctuation in one arm?
 

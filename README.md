@@ -8,7 +8,7 @@ From the project directory, run `just preview` and open <http://127.0.0.1:4377/>
 
 ## Follow the examples
 
-Download the CSVs from the tutorial overview, or use the `data/` directory in this project. Start R or Stata in the project directory. Run each chapter’s examples in order. The illustrated Stata graphs were exported by running the displayed do-file blocks on the supplied data. The Stata appendices write graphs and intermediate datasets into chapter-specific output folders.
+Download the files for your chapter from the tutorial’s **Setup and downloads** page or from the chapter itself. The full project includes the same files in `data/` and `models/`. Start R or Stata in the project directory. Run each chapter’s examples in order. The illustrated Stata graphs were exported by running the displayed do-file blocks on the supplied data. The Stata appendices write graphs and intermediate datasets into chapter-specific output folders.
 
 To execute the R chapters, restore the packages with `Rscript -e 'renv::restore()'`. The R version and package versions are recorded in `renv.lock`. To refresh a chapter’s saved output after editing it or an external R script it displays, render the chapter directly, for example `quarto render growth-differences.qmd`, then run `just render`.
 
@@ -22,7 +22,7 @@ After a new fit, use `tibble::as_tibble(fit$pprob)` for participant-level class 
 
 ### Chapter 8 group assignments
 
-Chapter 8 fits both designs using `data/process.csv`. The first uses `cfs_1.csv`. The second joins `cfs_2.csv` by participant and checks its condition against `dt.csv` by group. The Stata extension uses the two participant assignment files. Run `quarto render three-level.qmd` to refresh its model summaries and plots after changing the inputs.
+Chapter 8 fits both designs using `data/nightly-diaries.csv`. The first uses `cfs_1.csv`. The second joins `cfs_2.csv` by participant and checks its condition against `dt.csv` by group. The Stata extension uses the two participant assignment files. Run `quarto render three-level.qmd` to refresh its model summaries and plots after changing the inputs.
 
 ## Figure appearance
 

@@ -38,17 +38,17 @@ if (Object.hasOwn(movedSections, section)) {
 }
 </script>
 
-[Companion Stata appendix](stata-growth.qmd)
+[Stata Appendix A (linear growth)](stata-growth.qmd)
 
 ## What will we estimate? {#overview}
 
-Each participant contributes a series of intimacy scores. We want to estimate the average change in each study arm and see how much individual trajectories vary around that average.
+This chapter uses simulated data to illustrate a trial of couples therapy. Imagine that 50 couples are randomly assigned to two groups. Half start therapy, and half go on a waiting list. For 16 weeks, the wife in each couple rates how close she feels to her spouse each week. How does intimacy change on average in each group, and how much do individual trajectories vary?
 
-Begin with the weekly data and a straight line. [Height and age](height-growth.qmd) extends the approach to curved trajectories. [Residuals and timing](residuals.qmd) examines what the fitted curves leave unexplained.
+Begin with the weekly data and a straight line. [Chapter 2 (Height and age)](height-growth.qmd) extends the approach to curved trajectories. [Chapter 3 (Residuals and timing)](residuals.qmd) examines what the fitted curves leave unexplained.
 
 ## Weekly intimacy in two treatment arms {#a-basic-linear-growth-model}
 
-The simulated study follows one wife from each of 50 couples for 16 weeks. Half the couples are assigned to therapy and half to a waiting list. One row records one participant’s score for one week.
+In the weekly data, “treatment” means the couples therapy group and “control” means the waiting-list group. Each row records one wife’s intimacy score for one week.
 
 ### Questions for the weekly study {#research-questions}
 
@@ -60,7 +60,7 @@ Use the plots and model to answer three questions.
 
 ## Explore the weekly observations {#intimacy-treatment-example}
 
-For this demonstration, we have data on 50 women who were randomized to one of two conditions: a wait-list control condition and a couple’s therapy intervention condition. Each wife was uniquely identified by her score on a variable called id. The data were simulated to reflect 16 weekly scores on a multi-item outcome measure of intimacy for each wife in each couple in each group. The mean across items was specified as the outcome intimacy. Treatment was coded 0 for the 25 women in the wait-list control condition and 1 for the 25 women randomized to the intervention condition. The CSV indexes the 16 weekly observations with `time` from 0 to 15. The supplied variable `time01` divides this index by 15, so 0 is the first week and 1 is the last.
+The variable `id` identifies each wife, and `intimacy` is her mean score across the intimacy questionnaire items for that week. The variable `treatment` is 0 for the 25 participants in the waiting-list group and 1 for the 25 in the therapy group. The CSV indexes the 16 weekly observations with `time` from 0 to 15. The supplied variable `time01` divides this index by 15, so 0 is the first week and 1 is the last.
 
 ### Plot individual trajectories {#visualize-data-before-analysis}
 
@@ -68,7 +68,7 @@ Look first at the starting levels, then at the direction of change. Two people i
 
 Load the packages for this example.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(nlme)
@@ -78,10 +78,10 @@ library(broom.mixed)
 library(marginaleffects)
 ```
 
-*Load the time course data*
+Download the [weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} and save the CSV in `data/`.
 
 ```{r}
-read_csv("data/time.csv", show_col_types = FALSE) |>
+read_csv("data/weekly-intimacy.csv", show_col_types = FALSE) |>
   mutate(
     arm = factor(treatment, levels = 0:1,
                  labels = c("Control", "Treatment"))

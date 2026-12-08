@@ -79,3 +79,89 @@ main .gt_table :is(.gt_col_heading, .gt_group_heading) {
     padding: 0.35em 0.2em !important;
   }
 }
+
+/* A participant's nightly diary opens beside the week on wide pages and
+   below it when the reading column narrows. */
+.diary-banner {
+  --diary-ink: #655b4e;
+  --diary-stroke: #8b8070;
+  --diary-accent: #97442f;
+  --diary-sheet: #f2eadb;
+  --diary-selected: #ebc6b0;
+  container-type: inline-size;
+  scroll-margin-top: 7rem;
+  margin: 1.5rem 0 2rem;
+  padding-bottom: .9rem;
+  border-block: 1px solid var(--bs-border-color);
+}
+body.quarto-light .diary-banner {
+  border-block-color: var(--diary-ink);
+}
+body.quarto-dark .diary-banner {
+  --diary-ink: #ded4c4;
+  --diary-stroke: #a59c90;
+  --diary-accent: #ff987a;
+  --diary-sheet: #302d2a;
+  --diary-selected: #58392f;
+}
+.diary-banner > .diary-title {
+  margin: 0;
+  padding-block: 1.1rem;
+  font: 600 clamp(1.3rem, 3.5cqi, 1.6rem)/1.25 var(--dss-heading-font);
+  color: var(--dss-heading-color);
+}
+.diary-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr);
+  align-items: center;
+  gap: .25rem;
+}
+.diary-week {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: var(--dss-body-font);
+}
+.diary-days, .diary-names { fill: var(--diary-ink); font-size: 16px; }
+.diary-names { font-weight: 600; }
+.diary-faces { color: var(--diary-ink); }
+.diary-entries { --leaf-fill: var(--diary-sheet); color: var(--diary-stroke); }
+.diary-writing {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diary-selected { --leaf-fill: var(--diary-selected); color: var(--diary-accent); }
+.diary-leader { color: var(--diary-accent); }
+.diary-note {
+  display: grid;
+  gap: .28rem;
+  padding: .9rem 1.05rem 1.05rem;
+  color: var(--dss-heading-color);
+  background: var(--diary-sheet);
+  border-inline-start: 3px solid var(--diary-accent);
+  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%);
+}
+.diary-note-label {
+  font-size: .78rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--diary-accent);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.diary-note-byline { font-size: 1.05rem; line-height: 1.25; font-weight: 600; }
+.diary-note-text { font: italic 1.33rem/1.3 var(--dss-heading-font); }
+main .diary-banner > figcaption {
+  margin: .85rem 0 0;
+  color: var(--dss-heading-color);
+  font: 500 1.2rem/1.35 var(--dss-heading-font);
+}
+@container (max-width: 34rem) {
+  .diary-layout { grid-template-columns: 1fr; gap: .4rem; }
+  .diary-leader { display: none; }
+  .diary-note { padding: .65rem .9rem .8rem; }
+  .diary-note-text { font-size: 1.2rem; }
+}

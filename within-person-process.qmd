@@ -22,7 +22,7 @@ if (Object.hasOwn(movedSections, section)) {
 }
 </script>
 
-[Companion Stata appendix](stata-process.qmd)
+[Stata Appendix B (within-person processes)](stata-process.qmd)
 
 ## A diary question {#overview}
 
@@ -95,9 +95,9 @@ $$
 ## Explore the two diary variables {#daily-conflict-and-intimacy-example}
 <span id="visualize-data-before-analysis"></span>
 
-The script uses the [daily diary CSV](data/process.csv).
+Download the [nightly diaries](data/nightly-diaries.csv){download="nightly-diaries.csv"} and save the CSV in `data/`.
 
-Save the [plot appearance helper](models/plot-appearance.R) in `models/` to run the figures locally.
+Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(nlme)
@@ -111,7 +111,7 @@ library(lmtest)
 **Read the observations and verify the supplied centered variables**
 
 ```{r}
-process <- read_csv("data/process.csv", show_col_types = FALSE)
+process <- read_csv("data/nightly-diaries.csv", show_col_types = FALSE)
 process |>
   mutate(person_mean = mean(conflict), .by = id) |>
   mutate(within = conflict - person_mean,
@@ -283,7 +283,7 @@ For each ID, predict intimacy at the diary midpoint and sample-average usual con
 knitr::read_chunk("models/diary-plots.R")
 ```
 
-[Download the diary helper functions](models/diary-plots.R). The prediction grid below uses the same two values as the contrast table.
+[Download the diary plotting functions](models/diary-plots.R){download="diary-plots.R"}. The prediction grid below uses the same two values as the contrast table.
 
 ```{r conflict-profiles}
 ```

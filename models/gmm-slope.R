@@ -1,6 +1,6 @@
 # Run from the project directory with the weekly intimacy data in data/.
 library(lcmm)
-time <- read.csv("data/time.csv")
+time <- read.csv("data/weekly-intimacy.csv")
 
 ## ---- fit-gmm2-1
 set.seed(2002)
