@@ -26,7 +26,7 @@ Chapter 8 fits both designs using `data/process.csv`. The first uses `cfs_1.csv`
 
 ## Figure appearance
 
-The R chapters source `models/plot-appearance.R`. Quarto stores light and dark renderings of each figure; running a plot example interactively draws its light version. Pass `mode = "dark"` to `draw_figure()` to inspect the dark version in R. After editing the shared palette, render each chapter that plots individually (for example, `quarto render growth.qmd`), then run `just render` to refresh the site. The Stata appendices use monochrome SVG exports with a dark-mode CSS filter.
+The R chapters source `models/plot-appearance.R`. Quarto stores light and dark renderings of each figure; running a plot example interactively draws its light version. Pass `mode = "dark"` to `draw_figure()` to inspect the dark version in R. After editing the shared palette, render each chapter that plots individually (for example, `quarto render growth.qmd`), then run `just render` to refresh the site. The light R palette uses the DSS flax page background (`#E9E1D1`). The Stata appendices use monochrome SVGs. CSS blends their white background into the light page and inverts the exports in dark mode.
 
 ## License
 

@@ -344,7 +344,7 @@ draw_figure(function(pal) {
 
 ### Population and participant slopes {#population-and-participant-slopes}
 
-The thicker coral line shows the population contrast. Each grey line shows one participant’s contrast over the conflict values they reported.
+The thicker line shows the population contrast. Each grey line shows one participant’s contrast over the conflict values they reported.
 
 ```{r}
 #| label: two-level-population-lines

@@ -68,6 +68,11 @@ format:
     html-math-method: mathml
     css: tutorial.css
 
+# Write sRGB figures so their background matches the CSS page color.
+knitr:
+  opts_chunk:
+    dev: ragg_png
+
 execute:
   freeze: auto
   warning: false

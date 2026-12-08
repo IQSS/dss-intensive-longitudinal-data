@@ -2,9 +2,9 @@
 # recognizable when a reader switches the DSS site's appearance.
 plot_palettes <- list(
   light = list(
-    paper = "#FFFFFF", ink = "#282B2D", participant = "#737B80",
-    grid = "#DADCDD", band = "#D9DFE2", fitted = "#B7472A",
-    highlight = "#24648A", classes = c("#24648A", "#AB531B", "#795391")
+    paper = "#E9E1D1", ink = "#463D35", participant = "#6C675E",
+    grid = "#CFC6B6", band = "#BDB2A0", fitted = "#97442F",
+    highlight = "#315D78", classes = c("#315D78", "#965020", "#725477")
   ),
   dark = list(
     paper = "#232323", ink = "#F1EAE0", participant = "#AAB4BB",

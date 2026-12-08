@@ -20,6 +20,11 @@ body.quarto-dark main img.dark-content {
   filter: none;
 }
 
+/* Let the page color show through the white in the monochrome Stata exports. */
+body.quarto-light main img.stata-figure {
+  mix-blend-mode: multiply;
+}
+
 /* Give the monochrome Stata exports a charcoal background in dark mode. */
 body.quarto-dark main img.stata-figure {
   filter: invert(1) contrast(0.73);
