@@ -1,35 +1,70 @@
 ---
-title: "Modeling the Within-Person Causal Process of Continuous Outcomes"
+title: "Is intimacy different on days with conflict?"
 ---
 
-```{r}
-#| include: false
-source("reference-results/use-saved.R")
-have_groups <- file.exists("data/cfs_1.csv")
-have_treatment <- all(file.exists(file.path("data", c("cfs_2.csv", "dt.csv"))))
-use_saved_results("reference-results/within-person-process.json",
-                  function(key) if (key == "cell-41-1") !have_treatment else !have_groups)
-```
+<script>
+const movedSections = {
+  "extension-three-level-models": "three-level",
+  "run-causal-process-model-with-ar1-errors-1": "three-level",
+  "visualize-results-1": "three-level",
+  "person-specific-predictions-1": "three-level",
+  "population-and-participant-slopes-1": "three-level",
+  "selected-participants-1": "three-level",
+  "randomization-at-the-level-3-groups-id": "three-level",
+  "visualize-results-2": "three-level",
+  "person-specific-predictions-2": "three-level",
+  "population-and-participant-slopes-2": "three-level",
+  "selected-participants-2": "three-level"
+};
+const section = location.hash.slice(1);
+if (Object.hasOwn(movedSections, section)) {
+  location.replace(movedSections[section] + ".html" + location.hash);
+}
+</script>
 
 [Companion Stata appendix](stata-process.qmd)
 
-## Overview
+## A diary question {#overview}
 
-A within-person process model differs from modeling the time course because it has a focal explanatory variable that we want to model its effect on the outcome. In a process model, both the focal predictor and focal outcome are time-varying. While the focus on time is not of central interest, time is what allows the predictor and outcome unfold temporally.  
+When the same person reports conflict on one day and none on another, how different is their reported intimacy? This within-person comparison answers a different question from comparing people who report different amounts of conflict overall.
 
-In this chapter, we first use a motivating example to illustrate the process modeling. We then extend it to a three-level modeling. 
+Use the nightly observations to distinguish these two associations, fit a mixed model, and interpret the resulting differences in intimacy points.
 
-## The Process Modeling
+## The nightly observations {#the-process-modeling}
 
-We introduce a motivating example about conflict and intimacy. Daily diary reports of arguments and relational intimacy by sixty-six women in a cohabiting intimate relationship. They completed an on-line background set of global questionnaires and online nightly diaries for 28 consecutive evenings.
+Sixty-six women in cohabiting relationships completed a background questionnaire and nightly diaries for 28 evenings. Conflict and intimacy refer to the same evening. Their timing supports an association; the data do not tell us which came first.
 
-### Research questions
+### Research questions {#research-questions}
 
-(1) How much do daily conflicts lower intimacy for the typical person?  
-(2) How much do people differ in this relationship?  
-(3) Does relationship quality (RQ) buffer conflict reactivity such that those with higher RQ are less reactive to conflict?
+1. How does intimacy differ between conflict and no-conflict days for the same person?
+2. How much does that difference vary across people?
+3. How does the difference compare across the two relationship-quality groups?
 
-### Model (mixed effects model) equations
+## Separate within-person and between-person conflict {#time-varying-predictors-within-vs.-between}
+
+A conflict indicator takes values 0 or 1. The person’s average is the fraction of their diary days with conflict. It distinguishes people who report conflict frequently from people who seldom report it.
+
+Subtract that person’s average from each daily observation to obtain `confcw`, the within-person deviation. Subtract the overall mean from the person’s average to obtain `confcb`, their usual conflict frequency relative to the sample.
+
+For someone reporting conflict on a quarter of days, `confcw` is −0.25 on a no-conflict day and +0.75 on a conflict day. The within-person contrast spans exactly one unit.
+
+With $X_{ij}$ representing conflict on day $i$ for participant $j$, the centered quantities are
+
+$$
+\widetilde{T_{ij}}=(T_{ij}-T_{.j})/7
+$$
+
+$$
+\widetilde{X_{ij}}=(X_{ij}-X_{..})
+$$
+
+$$
+\widetilde{X_{.j}}=(X_{.j}-X_{..})
+$$
+
+Here $X_{..}$ is the mean across all diary observations. The supplied `time7c` subtracts 13.5 from the day index (0–27) and divides by 7. Zero denotes the diary midpoint and one unit denotes a week.
+
+## Write the two-level model {#model-mixed-effects-model-equations}
 
 Level 1:
 
@@ -37,23 +72,19 @@ $$
 Y_{ij}=\beta_{0j}+\beta_{1j}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\beta_{2j}\widetilde{T_{ij}}+\epsilon_{ij}
 $$
 
-
 Level 2:
 
 $$
 \beta_{0j}=\gamma_{00}+\gamma_{01}W_{j}+\gamma_{02}\widetilde{X_{.j}}+\gamma_{03}W_{j}\widetilde{X_{.j}}+\mu_{0j}
 $$
 
-
 $$
 \beta_{1j}=\gamma_{10}+\gamma_{11}W_{j}+\mu_{1j}
 $$
 
-
 $$
 \beta_{2j}=\gamma_{20}
 $$
-
 
 Mixed Model:
 
@@ -61,38 +92,10 @@ $$
 Y_{ij}=\gamma_{00}+\gamma_{01}W_{j}+\gamma_{02}\widetilde{X_{.j}}+\gamma_{03}W_{j}\widetilde{X_{.j}}+\gamma_{10}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\gamma_{11}W_{j}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\gamma_{20}\widetilde{T_{ij}}+\mu_{0j}+\mu_{1j}(\widetilde{X_{ij}}-\widetilde{X_{.j}})+\epsilon_{ij}
 $$
 
+## Explore the two diary variables {#daily-conflict-and-intimacy-example}
+<span id="visualize-data-before-analysis"></span>
 
-### Time-Varying Predictors: Within vs. Between
-
-We need to separate within-person and between-person effects of time-varying predictors. An individual's daily report of conflict fluctuates around his/her average number of conflicts and this average differs from person to person.
-
-Multilevel models already handle separating within from between variability in the outcome. We need to do separation of within-versus between-person variability in the model predictors ourselves. Accounting for mean conflict allows for a pure within-person interpretation of the effect of daily conflict on daily intimacy.
-
-To account for mean conflict, we will do person-mean centering of key time-varying predictors. Person-means are the means across the scores on $X_{ij}$ for each individual, resulting in each person having their own mean on X (i.e., $X_{.j}$). These person-mean are then subtracted from the raw $X_{ij}$ scores. Here we subtract a different constant for each person resulting in a version of $X_{ij}$ that only contains within-person variability.
-
-Given above, we have:
-
-$$
-\widetilde{T_{ij}}=(T_{ij}-T_{.j})/7
-$$
-
-
-$$
-\widetilde{X_{ij}}=(X_{ij}-X_{..})
-$$
-
-
-$$
-\widetilde{X_{.j}}=(X_{.j}-X_{..})
-$$
-
-
-where $X_{..}$ is the grand mean of X across subjects and time points. We split $\widetilde{X_{ij}}$ (*confc*) into two (orthogonal) components: a between-subjects means component, $\widetilde{X_{.j}}$ (*confcb*), and a within-subject deviations from those means component, $(\widetilde{X_{ij}}-\widetilde{X_{.j}})$ (*confcw*). Also, we rescaled time such that 0 was the middle of the 28-day diary period (by subtracting 13.5) and a 1-unit difference corresponded to the passage of 1 week (by diving by 7), result in $\widetilde{T_{ij}}$ (*time7c*).
-
-### Daily conflict and intimacy example
-#### Visualize data before analysis
-
-*Load the packages we will need*
+The script uses the [daily diary CSV](data/process.csv).
 
 ```{r}
 library(nlme)
@@ -102,19 +105,35 @@ library(marginaleffects)
 library(lmtest)
 ```
 
-
-*Load the process data*
+**Read the observations and verify the supplied centered variables**
 
 ```{r}
 process <- read_csv("data/process.csv", show_col_types = FALSE)
-slice_head(process, n = 20)
+process |>
+  mutate(person_mean = mean(conflict), .by = id) |>
+  mutate(within = conflict - person_mean,
+         between = person_mean - mean(conflict)) ->
+centered
+
+stopifnot(max(abs(centered$within - process$confcw)) < 1e-6,
+          max(abs(centered$between - process$confcb)) < 1e-6)
+centered |>
+  filter(id == first(id)) |>
+  select(id, time, conflict, person_mean, within, between) |>
+  slice_head(n = 5)
 ```
 
+**Try it.** What should the average of the within-person deviations be for each ID?
 
-*Panel plots of key outcome*
+<details><summary>Check your answer</summary>
 
-We generate a line plot of intimacy across all weeks for each of the subjects in the low relationship quality group.
+Zero, up to rounding. Use `summarise(centered, average = mean(within), .by = id)` to check.
 
+</details>
+
+### Plot daily intimacy
+
+Each panel follows one person across 28 diary days in the low relationship-quality group.
 
 ```{r}
 #| label: intimacy-low
@@ -134,9 +153,7 @@ process |>
     theme_minimal(base_size = 10)
 ```
 
-
-We then generate a line plot of intimacy across all weeks for each of the subjects in the high relationship quality group.
-
+Compare the same outcome across diary days for the high relationship-quality group.
 
 ```{r}
 #| label: intimacy-high
@@ -156,11 +173,9 @@ process |>
     theme_minimal(base_size = 10)
 ```
 
-
-*Panel plots of key predictor*
+### Plot daily conflict
 
 We generate panel time course plots for conflict for the low relationship quality group.
-
 
 ```{r}
 #| label: conflict-low
@@ -180,9 +195,7 @@ process |>
     theme_minimal(base_size = 10)
 ```
 
-
 We then generate panel time course plots for conflict for the high relationship quality group.
-
 
 ```{r}
 #| label: conflict-high
@@ -202,24 +215,22 @@ process |>
     theme_minimal(base_size = 10)
 ```
 
+Look for people who report both values of conflict. Their diaries supply direct within-person comparisons.
 
-In addition to basic detection of errors and monotonic time trends, panel plots give a sense of the amount of within person variability in key outcomes and predictors.
-
-#### Run causal process model with AR(1) errors
-
+## Fit the diary model {#run-causal-process-model-with-ar1-errors}
 
 ```{r}
 cpmodel <- lme(
   fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
-  data = process, random = ~confcw | id, correlation = corAR1()
+  data = process, random = ~confcw | id,
+  correlation = corAR1(form = ~ time | id)
 )
 tidy(cpmodel, effects = c("fixed", "ran_pars"))
 ```
 
+The ordinary day index supplies the lag for AR(1). The centered, rescaled time predictor describes the weekly trend in mean intimacy.
 
-Note that we use the code `correlation = corAR1()`, which allows for first-order autocorrelation in residuals.
-
-##### How does intimacy differ between conflict and no-conflict days? {#daily-conflict-contrast}
+### Compare a conflict day with a no-conflict day {#daily-conflict-contrast}
 
 Compare two days for the same person, holding diary time and the person's usual conflict frequency fixed. Set `time7c = 0` for the diary midpoint and `confcb = 0` for a person whose usual conflict frequency equals the sample mean. Because `confcw` is person-mean centered, the values for a no-conflict day and a conflict day are 0 and 1 **minus that usual frequency**. The two values are one unit apart.
 
@@ -248,54 +259,31 @@ Predicted intimacy on a conflict day was 2.01 points lower in the low relationsh
 
 The `level = 0` contrasts describe the group trajectories. The estimated random-slope standard deviation was 1.6 points. Under the model's normality assumption, about 95% of participant slopes would fall within 3.2 points of their group's slope, roughly −5.2 to 1.2 in the low group and −4.2 to 2.2 in the high group. The random-intercept standard deviation was 0.90 points.
 
-#### Visualize results
+## Compare participant and group predictions {#visualize-results}
 
-To see the variation across participants, compute a separate line for each ID. For the following plots, the intercept is the prediction at `confcw = 0`, and the slope is the change from `confcw = 0` to `confcw = 1`. Because the model is linear in `confcw`, that one-unit change gives the same conflict contrast as above. A participant prediction includes the estimated random effects. In the two-level model, subtracting the corresponding population slope from the participant's slope gives their estimated random slope.
+For each ID, predict intimacy at the diary midpoint and sample-average usual conflict frequency. In both groups, evaluate the no-conflict and conflict days at their centered values. The no-conflict prediction is the plotted intercept. Conditional predictions include participant random effects; the population line uses only fixed effects.
 
 ```{r}
-conflict_profiles <- function(model, people) {
-  # Hold time and between-person conflict fixed for both predictions.
-  expand_grid(people, conflict = 0:1) |>
-    mutate(time7c = 0, confcb = 0, confcw = conflict) ->
-  grid
+#| include: false
+knitr::read_chunk("models/diary-plots.R")
+```
 
-  grid |>
-    mutate(
-      individual = as.numeric(predict(model, newdata = grid)),
-      population = as.numeric(predict(model, newdata = grid, level = 0))
-    ) |>
-    select(id, quality, conflict, individual, population) |>
-    pivot_wider(
-      names_from = conflict, values_from = c(individual, population)
-    ) |>
-    transmute(
-      id, quality,
-      intercept = individual_0, slope = individual_1 - individual_0,
-      fixed_intercept = population_0,
-      fixed_slope = population_1 - population_0
-    )
-}
+[Download the diary helper functions](models/diary-plots.R). The prediction grid below uses the same two values as the contrast table.
+
+```{r conflict-profiles}
+```
+
+```{r diary-predictions}
 ```
 
 ```{r}
-diary_predictions <- function(diary, profiles) {
-  diary |>
-    left_join(profiles, by = "id", relationship = "many-to-one") |>
-    mutate(
-      predicted = intercept + slope * conflict,
-      typical = fixed_intercept + fixed_slope * conflict,
-      quality = factor(quality, levels = 0:1, labels = c("Low", "High")),
-      panel = fct_reorder(sprintf("ID %s: %.2f", id, slope), slope)
-    ) |>
-    arrange(quality, slope, id, conflict)
-}
 
 process |>
   distinct(id, relqual) |>
   mutate(quality = relqual) ->
 diary_people
 
-diary_profiles <- conflict_profiles(cpmodel, diary_people)
+diary_profiles <- conflict_profiles(cpmodel, diary_people, usual_conflict)
 diary_lines <- diary_predictions(process, diary_profiles)
 slice_head(arrange(diary_profiles, quality, slope), n = 10)
 ```
@@ -308,44 +296,10 @@ augment(cpmodel, data = process) |>
   slice_head(n = 10)
 ```
 
-```{r}
-plot_conflict_panels <- function(rows, columns = 6) {
-  ggplot(rows, aes(conflict, intimacy)) +
-    geom_point(colour = "grey40", alpha = 0.45, size = 1) +
-    geom_line(
-      data = distinct(rows, panel, conflict, predicted),
-      aes(y = predicted, group = panel),
-      colour = "#B7472A", linewidth = 0.75
-    ) +
-    facet_wrap(vars(panel), ncol = columns) +
-    scale_x_continuous(breaks = 0:1) +
-    coord_cartesian(ylim = c(0, 10)) +
-    labs(x = "Conflict today (0 = no, 1 = yes)", y = "Intimacy") +
-    theme_minimal(base_size = 10)
-}
-
-plot_conflict_lines <- function(rows, show_observations = FALSE) {
-  individual_lines <- distinct(rows, id, quality, conflict, predicted)
-  population_lines <- distinct(rows, quality, conflict, typical)
-  ggplot(rows, aes(conflict, intimacy)) +
-    (if (show_observations)
-      geom_point(colour = "grey55", size = 1, alpha = 0.35)) +
-    geom_line(
-      data = individual_lines, aes(y = predicted, group = id),
-      colour = "grey50", linewidth = 0.5
-    ) +
-    geom_line(
-      data = population_lines, aes(y = typical, group = quality),
-      colour = "#B7472A", linewidth = 1.2
-    ) +
-    facet_wrap(vars(quality), labeller = label_both) +
-    scale_x_continuous(breaks = 0:1) +
-    labs(x = "Conflict today (0 = no, 1 = yes)", y = "Intimacy") +
-    theme_minimal()
-}
+```{r diary-plot-functions}
 ```
 
-##### Person-specific predictions
+### Person-specific predictions {#person-specific-predictions}
 
 Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within relationship-quality group.
 
@@ -367,7 +321,7 @@ filter(diary_lines, quality == "High") |>
   plot_conflict_panels()
 ```
 
-##### Population and participant slopes
+### Population and participant slopes {#population-and-participant-slopes}
 
 The red line shows the population contrast; each grey line shows one participant’s contrast over the conflict values they reported.
 
@@ -379,7 +333,7 @@ The red line shows the population contrast; each grey line shows one participant
 plot_conflict_lines(diary_lines)
 ```
 
-##### Selected participants
+### Inspect selected participants {#selected-participants}
 
 Compare the slope distribution within each group, then inspect the participants selected in the original example.
 
@@ -422,355 +376,14 @@ diary_lines |>
   plot_conflict_lines(show_observations = TRUE)
 ```
 
-The two-level model gives most participants in the low-quality group a negative conflict slope. The individual panels also show people with little change or a positive slope. The population line summarizes the contrast for each group, while the spread of grey lines shows how much participants differ around it.
+Participants differ in the magnitude and sometimes the direction of the conflict contrast. Both variables were recorded the same evening. A next-day question would require aligning today’s conflict with a later outcome and checking the time gap.
 
-## Extension: Three-Level Models
+## References {#references}
 
-`r if (!all(file.exists(file.path("data", c("cfs_1.csv", "cfs_2.csv", "dt.csv"))))) "The model summaries below are from the original tutorial wherever assignments are missing. The ggplot code is shown for those sections; the figures appear when the corresponding assignments are supplied in \x60cfs_1.csv\x60, \x60cfs_2.csv\x60, and \x60dt.csv\x60."`
-### Randomization at the level-2 person's id
-#### Create a three-level data structure
-
-The original example assigns people to groups that can contain both relationship-quality categories. Join the saved assignment by participant ID so the same people enter the same groups every time.
-
-```{r}
-#| eval: !expr have_groups
-read_csv("data/cfs_1.csv", show_col_types = FALSE) |>
-  select(id, group) ->
-membership
-
-stopifnot(
-  nrow(anti_join(distinct(process, id), membership, by = "id")) == 0
-)
-process |>
-  left_join(membership, by = "id", relationship = "many-to-one") ->
-process3level_1
-```
-
-#### Run causal process model with AR(1) errors
-
-```{r}
-#| reference: cell-22-1
-model3level_1_diag <- lme(
-  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
-  data = process3level_1,
-  random = list(group = pdDiag(~ confcw * relqual), id = ~ confcw),
-  method = "REML",
-  correlation = corAR1()
-)
-summary(model3level_1_diag)
-```
-
-
-In this model we estimate no covariances at level 3. However, at the group level we have random effects for time-varying within-person conflict, relationship quality, and their interaction.
-
-To allow for separate covariances in each relationship quality condition we update the variance-covariance matrix at level 3. To fit this model we run
-
-
-```{r}
-#| reference: cell-23-1
-model3level_1_h <- lme(
-  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
-  data = process3level_1,
-  random = list(
-    group = pdBlocked(list(~ confcw, ~0 + relqual + confcw:relqual)),
-    id = ~ confcw
-  ),
-  method = "REML",
-  correlation = corAR1())
-  summary(model3level_1_h
-)
-```
-
-
-Of course, we could also estimate all six covariances at level 3. We fit this model by running
-
-
-```{r}
-#| reference: cell-24-1
-model3level_1_f <- lme(
-  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
-  data = process3level_1,
-  random = list(group = ~ confcw * relqual, id = ~ confcw),
-  method = "REML",
-  control = list(
-    msMaxIter = 1000, msMaxEval = 1000,
-    opt = "optim", optimMethod = "L-BFGS-B"
-  ),
-  correlation = corAR1()
-)
-```
-
-```{r}
-#| reference: cell-24-2
-summary(model3level_1_f)
-```
-
-
-We can compare these three models since their covariance structures of random effects are nested. 
-
-
-```{r}
-#| reference: cell-25-1
-lrtest(model3level_1_diag, model3level_1_h)
-```
-
-```{r}
-#| reference: cell-25-2
-lrtest(model3level_1_h, model3level_1_f)
-```
-
-
-#### Visualize results
-
-Use the full covariance model for the person-level contrasts. Include the participant’s actual group in each prediction so the conditional line includes both group and person random effects.
-
-```{r}
-#| eval: !expr have_groups
-process3level_1 |>
-  distinct(group, id, relqual) |>
-  mutate(quality = relqual) ->
-people_1
-
-profiles_1 <- conflict_profiles(model3level_1_f, people_1)
-lines_1 <- diary_predictions(process3level_1, profiles_1)
-```
-
-##### Person-specific predictions
-
-Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within relationship-quality group.
-
-```{r}
-#| label: person-randomized-low-profiles
-#| fig-alt: "Observed intimacy and fitted conflict contrasts in the low-quality group."
-#| fig-width: 9
-#| fig-height: 7
-#| eval: !expr have_groups
-filter(lines_1, quality == "Low") |>
-  plot_conflict_panels()
-```
-
-```{r}
-#| label: person-randomized-high-profiles
-#| fig-alt: "Observed intimacy and fitted conflict contrasts in the high-quality group."
-#| fig-width: 9
-#| fig-height: 7
-#| eval: !expr have_groups
-filter(lines_1, quality == "High") |>
-  plot_conflict_panels()
-```
-
-##### Population and participant slopes
-
-The red line shows the population contrast; each grey line shows one participant’s contrast over the conflict values they reported.
-
-```{r}
-#| label: person-randomized-population-lines
-#| fig-alt: "Individual conflict contrasts and a population reference by relationship quality."
-#| fig-width: 9
-#| fig-height: 4
-#| eval: !expr have_groups
-plot_conflict_lines(lines_1)
-```
-
-##### Selected participants
-
-Compare the slope distribution within each group, then inspect the participants selected in the original example.
-
-```{r}
-#| eval: !expr have_groups
-profiles_1 |>
-  reframe(
-    percentile = c(0, 5, 25, 50, 75, 95, 100),
-    slope = quantile(slope, percentile / 100, names = FALSE),
-    .by = quality
-  )
-```
-
-```{r}
-#| label: person-randomized-selected-low
-#| fig-alt: "Selected participants in the low-quality group ordered by fitted slope."
-#| fig-width: 9
-#| fig-height: 3.5
-#| eval: !expr have_groups
-lines_1 |>
-  filter(quality == "Low", id %in% c(48, 45, 26, 28, 46, 41, 21)) |>
-  plot_conflict_panels(columns = 7)
-```
-
-```{r}
-#| label: person-randomized-selected-high
-#| fig-alt: "Selected participants in the high-quality group ordered by fitted slope."
-#| fig-width: 9
-#| fig-height: 3.5
-#| eval: !expr have_groups
-lines_1 |>
-  filter(quality == "High", id %in% c(11, 59, 61, 55, 15, 29, 31)) |>
-  plot_conflict_panels(columns = 7)
-```
-
-```{r}
-#| label: person-randomized-selected-lines
-#| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each quality group."
-#| fig-width: 9
-#| fig-height: 4
-#| eval: !expr have_groups
-lines_1 |>
-  filter(id %in% c(
-    48, 45, 26, 28, 46, 41, 21,
-    11, 59, 61, 55, 15, 29, 31
-  )) |>
-  plot_conflict_lines(show_observations = TRUE)
-```
-
-### Randomization at the level-3 group's id
-
-In this specification, relationship quality is assigned at the group level. Read the saved group and participant assignments and check that they agree before attaching them to diary observations.
-
-```{r}
-#| eval: !expr have_treatment
-assigned_people <- read_csv("data/cfs_2.csv", show_col_types = FALSE)
-assigned_groups <- read_csv("data/dt.csv", show_col_types = FALSE)
-
-assigned_people |>
-  distinct(id, group, relqual_a) ->
-membership_2
-
-stopifnot(
-  nrow(anti_join(membership_2, assigned_groups,
-                 by = c("group", "relqual_a"))) == 0,
-  nrow(anti_join(distinct(process, id), membership_2, by = "id")) == 0
-)
-process |>
-  left_join(membership_2, by = "id", relationship = "many-to-one") ->
-process3level_2
-```
-
-Here randomization (treatment is having a low or high relationship quality) is at the group level. There is only one condition within a group. 
-
-
-```{r}
-#| reference: cell-41-1
-model3level_2 <- lme(
-  fixed = intimacy ~ time7c + confcw * relqual_a + confcb * relqual_a,
-  data = process3level_2,
-  random = list(group = ~ confcw, id = ~ confcw),
-  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim"),
-  correlation = corAR1()
-)
-summary(model3level_2)
-```
-
-
-At the group level we have random effects for time-varying within-person conflict only since relationship quality condition occurs at the group level.
-
-#### Visualize results
-
-Use the group’s assigned relationship quality (`relqual_a`) in the prediction grid for this model.
-
-```{r}
-#| eval: !expr have_treatment
-process3level_2 |>
-  distinct(group, id, relqual_a) |>
-  mutate(quality = relqual_a) ->
-people_2
-
-profiles_2 <- conflict_profiles(model3level_2, people_2)
-lines_2 <- diary_predictions(process3level_2, profiles_2)
-```
-
-##### Person-specific predictions
-
-Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within relationship-quality group.
-
-```{r}
-#| label: group-randomized-low-profiles
-#| fig-alt: "Observed intimacy and fitted conflict contrasts in the low-quality group."
-#| fig-width: 9
-#| fig-height: 7
-#| eval: !expr have_treatment
-filter(lines_2, quality == "Low") |>
-  plot_conflict_panels()
-```
-
-```{r}
-#| label: group-randomized-high-profiles
-#| fig-alt: "Observed intimacy and fitted conflict contrasts in the high-quality group."
-#| fig-width: 9
-#| fig-height: 7
-#| eval: !expr have_treatment
-filter(lines_2, quality == "High") |>
-  plot_conflict_panels()
-```
-
-##### Population and participant slopes
-
-The red line shows the population contrast; each grey line shows one participant’s contrast over the conflict values they reported.
-
-```{r}
-#| label: group-randomized-population-lines
-#| fig-alt: "Individual conflict contrasts and a population reference by relationship quality."
-#| fig-width: 9
-#| fig-height: 4
-#| eval: !expr have_treatment
-plot_conflict_lines(lines_2)
-```
-
-##### Selected participants
-
-Compare the slope distribution within each group, then inspect the participants selected in the original example.
-
-```{r}
-#| eval: !expr have_treatment
-profiles_2 |>
-  reframe(
-    percentile = c(0, 5, 25, 50, 75, 95, 100),
-    slope = quantile(slope, percentile / 100, names = FALSE),
-    .by = quality
-  )
-```
-
-```{r}
-#| label: group-randomized-selected-low
-#| fig-alt: "Selected participants in the low-quality group ordered by fitted slope."
-#| fig-width: 9
-#| fig-height: 3.5
-#| eval: !expr have_treatment
-lines_2 |>
-  filter(quality == "Low", id %in% c(48, 58, 66, 10, 37, 21, 31)) |>
-  plot_conflict_panels(columns = 7)
-```
-
-```{r}
-#| label: group-randomized-selected-high
-#| fig-alt: "Selected participants in the high-quality group ordered by fitted slope."
-#| fig-width: 9
-#| fig-height: 3.5
-#| eval: !expr have_treatment
-lines_2 |>
-  filter(quality == "High", id %in% c(38, 59, 8, 46, 33, 12, 3)) |>
-  plot_conflict_panels(columns = 7)
-```
-
-```{r}
-#| label: group-randomized-selected-lines
-#| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each quality group."
-#| fig-width: 9
-#| fig-height: 4
-#| eval: !expr have_treatment
-lines_2 |>
-  filter(id %in% c(
-    48, 58, 66, 10, 37, 21, 31,
-    38, 59, 8, 46, 33, 12, 3
-  )) |>
-  plot_conflict_lines(show_observations = TRUE)
-```
-
-## References
-
-1. Bolger, Niall, and Jean-Philippe Laurenceau. 2013. 
-   *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*. 
+1. Bolger, Niall, and Jean-Philippe Laurenceau. 2013.
+   *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*.
    New York: Guilford Press.
 
-2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002. 
-   *Hierarchical Linear Models: Applications and Data Analysis Methods*. 
+2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002.
+   *Hierarchical Linear Models: Applications and Data Analysis Methods*.
    2nd ed. Thousand Oaks, CA: SAGE Publications.

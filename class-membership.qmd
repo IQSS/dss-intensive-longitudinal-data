@@ -1,0 +1,233 @@
+---
+title: "What does membership in a latent class mean?"
+---
+
+## Explore the posterior probabilities {#visualize-fit-statistics}
+
+Use the two-class random-slope model as a worked example, then compare it with the three-class fit. Class numbers are labels and may switch between fits.
+
+```{r}
+library(tidyverse)
+time <- read_csv("data/time.csv", show_col_types = FALSE)
+```
+
+Download the saved probabilities for the [two-class model](data/mixture-classes-2.csv) and the [three-class model](data/mixture-classes-3.csv). Each table contains all 50 participants. After a refit, the same table is available as `as_tibble(gmm2_2$pprob)` or `as_tibble(gmm2_3$pprob)`. The ID column links each person’s most likely class to their weekly scores.
+
+```{r}
+library(gridExtra)
+
+read_csv("data/mixture-classes-2.csv", show_col_types = FALSE) ->
+posterior_two
+read_csv("data/mixture-classes-3.csv", show_col_types = FALSE) ->
+posterior_three
+
+list(two = posterior_two, three = posterior_three) |>
+  list_rbind(names_to = "model") |>
+  pivot_longer(
+    starts_with("prob"),
+    names_to = "candidate", names_prefix = "prob",
+    names_transform = list(candidate = as.integer),
+    values_to = "probability"
+  ) ->
+class_probabilities
+
+# Average the candidate-class probabilities within each assigned class.
+class_probabilities |>
+  summarise(
+    mean_probability = mean(probability),
+    .by = c(model, class, candidate)
+  ) |>
+  pivot_wider(
+    names_from = candidate, values_from = mean_probability,
+    names_prefix = "class_"
+  )
+
+# Summarize confidence in the assigned class at each threshold.
+class_probabilities |>
+  filter(class == candidate) |>
+  summarise(
+    n = n(),
+    minimum = min(probability), q25 = quantile(probability, 0.25),
+    median = median(probability), mean = mean(probability),
+    q75 = quantile(probability, 0.75), maximum = max(probability),
+    across(
+      probability,
+      list(
+        over_70 = ~ 100 * mean(.x > 0.7),
+        over_80 = ~ 100 * mean(.x > 0.8),
+        over_90 = ~ 100 * mean(.x > 0.9)
+      ),
+      .names = "{.fn}"
+    ),
+    .by = c(model, class)
+  ) |>
+  mutate(class_percent = 100 * n / sum(n), .by = model)
+```
+
+*Compare observed and smoothed trajectories by assigned class*
+
+```{r}
+plot_classes <- function(posterior) {
+  time |>
+    left_join(
+      select(posterior, id, class),
+      by = "id", relationship = "many-to-one"
+    ) |>
+    mutate(class = factor(class)) ->
+  trajectories
+
+  base <- ggplot(trajectories, aes(time, intimacy, colour = class)) +
+    coord_cartesian(ylim = c(0, 10)) +
+    labs(x = "Week", y = "Intimacy", colour = "Latent class") +
+    theme_minimal() +
+    theme(legend.position = "bottom")
+
+  raw <- base +
+    geom_line(aes(group = id), alpha = 0.45) +
+    geom_smooth(method = "loess", formula = y ~ x, se = FALSE) +
+    labs(title = "Observed")
+  smoothed <- base +
+    geom_smooth(aes(group = id), method = "loess", formula = y ~ x,
+                linewidth = 0.4, alpha = 0.5, se = FALSE) +
+    geom_smooth(method = "loess", formula = y ~ x, se = TRUE) +
+    labs(title = "Smoothed")
+
+  grid.arrange(raw, smoothed, ncol = 2)
+}
+```
+
+*Two latent classes*
+
+```{r}
+#| label: two-latent-classes
+#| fig-alt: "Observed and smoothed trajectories colored by assignment to the two latent classes."
+#| fig-width: 9
+#| fig-height: 4
+plot_classes(posterior_two)
+```
+
+*Three latent classes*
+
+```{r}
+#| label: three-latent-classes
+#| fig-alt: "Observed and smoothed trajectories colored by assignment to the three latent classes."
+#| fig-width: 9
+#| fig-height: 4
+plot_classes(posterior_three)
+```
+
+These LOESS curves summarize observed scores grouped by most likely class. The same scores informed the assignments, so visual separation alone cannot validate the class count.
+
+## Read the two-class model estimates {#parameter-estimates-of-this-model}
+
+Read the [saved two-class fit](data/mixture-two-class.rds) and extract its coefficients, uncertainty, and variance components. Standard errors accompany the class means and changes. Save the [extraction function](models/mixture-estimates.R) in `models/` to run the example locally.
+
+```{r}
+source("models/mixture-estimates.R")
+fit <- readRDS("data/mixture-two-class.rds")
+mixture_estimates(fit) |>
+  mutate(value = if_else(is.na(SE), sprintf("%.3f", Estimate),
+                         sprintf("%.3f (%.3f)", Estimate, SE))) |>
+  select(Parameter, Class, value) |>
+  pivot_wider(names_from = Class, names_prefix = "Class ",
+              values_from = value) |>
+  gt::gt(caption = "Two-class random-slope model (fixed-effect SEs in parentheses)")
+```
+
+The classes start at similar levels and differ mainly in change over the study. The fitted random intercept and slope are almost perfectly negatively correlated within class. Treat fine differences in covariance cautiously in this small sample.
+
+## Check the fitted trajectories {#visualize-results-of-this-model}
+### Residual diagnostics {#visualize-residuals}
+
+Compare residuals against fitted values for each type of prediction, then check the normal quantile plots for curvature or unusual tails. The [diagnostic data](data/mixture-diagnostics.csv) come from the two-class fit.
+
+*Plot the residuals*
+
+```{r}
+#| label: mixture-residuals
+#| fig-alt: "Residual versus fitted and normal quantile plots for marginal and participant-specific predictions."
+#| fig-width: 9
+#| fig-height: 7
+# After a refit, use as_tibble(gmm2_2$pred) for the same five columns.
+read_csv("data/mixture-diagnostics.csv", show_col_types = FALSE) |>
+  pivot_longer(
+    c(pred_m, resid_m, pred_ss, resid_ss),
+    names_to = c(".value", "prediction"),
+    names_pattern = "(pred|resid)_(m|ss)"
+  ) |>
+  mutate(
+    prediction = recode(prediction,
+                        m = "Marginal", ss = "Subject-specific")
+  ) ->
+diagnostics
+
+ggplot(diagnostics, aes(pred, resid)) +
+  geom_hline(yintercept = 0, colour = "grey55") +
+  geom_point(alpha = 0.35, size = 0.8) +
+  facet_wrap(vars(prediction), scales = "free") +
+  labs(x = "Predicted intimacy", y = "Residual") +
+  theme_minimal() ->
+scatter
+
+diagnostics |>
+  arrange(prediction, resid) |>
+  mutate(
+    p = (row_number() - 0.375) / (n() + 0.25),
+    theoretical = qnorm(p),
+    standardized = (resid - mean(resid)) / sd(resid),
+    band = 1.96 * sqrt(p * (1 - p) / n()) / dnorm(theoretical),
+    .by = prediction
+  ) |>
+  ggplot(aes(theoretical, standardized)) +
+    geom_ribbon(
+      aes(ymin = theoretical - band, ymax = theoretical + band),
+      fill = "grey85"
+    ) +
+    geom_abline(slope = 1, intercept = 0, colour = "grey50") +
+    geom_point(alpha = 0.45, size = 0.8) +
+    facet_wrap(vars(prediction)) +
+    labs(
+      x = "Theoretical normal quantile", y = "Standardized residual"
+    ) +
+    theme_minimal() ->
+qq
+
+grid.arrange(scatter, qq, nrow = 2)
+```
+
+### Interpret the class profiles {#visualize-fit-statistics-1}
+
+The class means increase by about 2.76 and 0.28 points over the study. The first class has the steeper mean trajectory. Posterior probabilities tell us how confidently each person follows one of these patterns.
+
+## Compare class assignments with treatment {#assign-class-membership}
+
+Join the highest-probability class to treatment by participant ID. Each cell counts people. Both treatment arms appear in both classes.
+
+```{r}
+posterior_two |>
+  inner_join(distinct(time, id, treatment), by = "id",
+             relationship = "one-to-one") |>
+  mutate(arm = if_else(treatment == 1, "Treatment", "Control")) |>
+  count(class, arm) |>
+  pivot_wider(names_from = arm, values_from = n, values_fill = 0) |>
+  gt::gt(caption = "Participants by most likely class and treatment arm") |>
+  gt::cols_label(class = "Class")
+```
+
+## What can class membership tell us? {#discussion}
+
+A class assignment summarizes a probability distribution. Look at the probability of the next most likely class before interpreting someone’s label. Overlap with treatment is descriptive and assignments do not establish a mechanism for treatment response.
+
+**Try it.** Would someone with a class probability of 0.51 count differently in this table from someone with 0.99?
+
+<details><summary>Check your answer</summary>
+
+Both count once in their most likely class. Their classification uncertainty is very different, which is why the probabilities above matter.
+
+</details>
+
+## References {#references}
+
+Grimm, Kevin J., Nilam Ram, and Ryne Estabrook. 2016.
+*Growth Modeling: Structural Equation and Multilevel Modeling Approaches*.
+New York: Guilford Press.

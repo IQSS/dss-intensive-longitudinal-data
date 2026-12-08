@@ -1,0 +1,379 @@
+---
+title: "What changes when people are nested in groups?"
+---
+
+```{r}
+#| include: false
+source("reference-results/use-saved.R")
+have_groups <- file.exists("data/cfs_1.csv")
+have_treatment <- all(file.exists(file.path("data", c("cfs_2.csv", "dt.csv"))))
+use_saved_results("reference-results/within-person-process.json",
+                  function(key) if (key == "cell-41-1") !have_treatment else !have_groups)
+```
+
+## Two ways to construct a third level {#extension-three-level-models}
+
+[Companion Stata example for the three-level designs](stata-process.qmd#extension-three-level-models).
+
+The original tutorial supplies model summaries for both designs. To run the first design, place `cfs_1.csv` in `data/`. The second requires `cfs_2.csv` and `dt.csv`. When an assignment file is absent, the site displays the corresponding saved summaries and plotting commands. The figures appear when that design’s inputs are available.
+
+Use the [diary plotting functions](models/diary-plots.R) from the previous chapter. Save the script in `models/` for a local R session.
+
+```{r}
+library(nlme)
+library(tidyverse)
+library(broom.mixed)
+library(marginaleffects)
+library(lmtest)
+```
+
+```{r}
+process <- read_csv("data/process.csv", show_col_types = FALSE)
+```
+
+```{r}
+source("models/diary-plots.R")
+usual_conflict <- mean(process$conflict)
+```
+
+## People assigned to mixed groups
+### Attach participant assignments
+
+In this teaching design, assigned groups can contain participants from both observed relationship-quality categories. Join by participant ID before repeating the diary analysis.
+
+```{r}
+#| eval: !expr have_groups
+read_csv("data/cfs_1.csv", show_col_types = FALSE) |>
+  select(id, group) ->
+membership
+
+stopifnot(
+  !anyDuplicated(membership$id),
+  nrow(anti_join(distinct(process, id), membership, by = "id")) == 0
+)
+process |>
+  left_join(membership, by = "id", relationship = "many-to-one") ->
+process3level_1
+```
+
+### Model group and participant variation {#run-causal-process-model-with-ar1-errors-1}
+
+```{r}
+#| reference: cell-22-1
+model3level_1_diag <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process3level_1,
+  random = list(group = pdDiag(~ confcw * relqual), id = ~ confcw),
+  method = "REML",
+  correlation = corAR1()
+)
+summary(model3level_1_diag)
+```
+
+The group intercept and its coefficients for conflict, relationship quality, and their interaction can vary. This first model sets their covariances to zero.
+
+To allow for separate covariances in each relationship quality condition we update the variance-covariance matrix at level 3. To fit this model we run
+
+```{r}
+#| reference: cell-23-1
+model3level_1_h <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process3level_1,
+  random = list(
+    group = pdBlocked(list(~ confcw, ~0 + relqual + confcw:relqual)),
+    id = ~ confcw
+  ),
+  method = "REML",
+  correlation = corAR1()
+)
+summary(model3level_1_h)
+
+```
+
+Of course, we could also estimate all six covariances at level 3. We fit this model by running
+
+```{r}
+#| reference: cell-24-1
+model3level_1_f <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual + confcb * relqual,
+  data = process3level_1,
+  random = list(group = ~ confcw * relqual, id = ~ confcw),
+  method = "REML",
+  control = list(
+    msMaxIter = 1000, msMaxEval = 1000,
+    opt = "optim", optimMethod = "L-BFGS-B"
+  ),
+  correlation = corAR1()
+)
+```
+
+```{r}
+#| reference: cell-24-2
+summary(model3level_1_f)
+```
+
+The three fits share fixed effects and use the same observations. Compare the increasingly flexible group-level covariance structures; with few groups, interpret variance components cautiously.
+
+```{r}
+#| reference: cell-25-1
+lrtest(model3level_1_diag, model3level_1_h)
+```
+
+```{r}
+#| reference: cell-25-2
+lrtest(model3level_1_h, model3level_1_f)
+```
+
+### Inspect the fitted contrasts {#visualize-results-1}
+
+Use the full covariance model for the person-level contrasts. Include the participant’s actual group in each prediction so the conditional line includes both group and person random effects.
+
+```{r}
+#| eval: !expr have_groups
+process3level_1 |>
+  distinct(group, id, relqual) |>
+  mutate(quality = relqual) ->
+people_1
+
+profiles_1 <- conflict_profiles(model3level_1_f, people_1, usual_conflict)
+lines_1 <- diary_predictions(process3level_1, profiles_1)
+```
+
+#### Person-specific predictions {#person-specific-predictions-1}
+
+Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within relationship-quality group.
+
+```{r}
+#| label: person-randomized-low-profiles
+#| fig-alt: "Observed intimacy and fitted conflict contrasts in the low-quality group."
+#| fig-width: 9
+#| fig-height: 7
+#| eval: !expr have_groups
+filter(lines_1, quality == "Low") |>
+  plot_conflict_panels()
+```
+
+```{r}
+#| label: person-randomized-high-profiles
+#| fig-alt: "Observed intimacy and fitted conflict contrasts in the high-quality group."
+#| fig-width: 9
+#| fig-height: 7
+#| eval: !expr have_groups
+filter(lines_1, quality == "High") |>
+  plot_conflict_panels()
+```
+
+#### Population and participant slopes {#population-and-participant-slopes-1}
+
+The red line shows the population contrast; each grey line shows one participant’s contrast over the conflict values they reported.
+
+```{r}
+#| label: person-randomized-population-lines
+#| fig-alt: "Individual conflict contrasts and a population reference by relationship quality."
+#| fig-width: 9
+#| fig-height: 4
+#| eval: !expr have_groups
+plot_conflict_lines(lines_1)
+```
+
+#### Selected participants {#selected-participants-1}
+
+Compare the slope distribution within each group, then inspect the participants selected in the original example.
+
+```{r}
+#| eval: !expr have_groups
+profiles_1 |>
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    slope = quantile(slope, percentile / 100, names = FALSE),
+    .by = quality
+  )
+```
+
+```{r}
+#| label: person-randomized-selected-low
+#| fig-alt: "Selected participants in the low-quality group ordered by fitted slope."
+#| fig-width: 9
+#| fig-height: 3.5
+#| eval: !expr have_groups
+lines_1 |>
+  filter(quality == "Low", id %in% c(48, 45, 26, 28, 46, 41, 21)) |>
+  plot_conflict_panels(columns = 7)
+```
+
+```{r}
+#| label: person-randomized-selected-high
+#| fig-alt: "Selected participants in the high-quality group ordered by fitted slope."
+#| fig-width: 9
+#| fig-height: 3.5
+#| eval: !expr have_groups
+lines_1 |>
+  filter(quality == "High", id %in% c(11, 59, 61, 55, 15, 29, 31)) |>
+  plot_conflict_panels(columns = 7)
+```
+
+```{r}
+#| label: person-randomized-selected-lines
+#| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each quality group."
+#| fig-width: 9
+#| fig-height: 4
+#| eval: !expr have_groups
+lines_1 |>
+  filter(id %in% c(
+    48, 45, 26, 28, 46, 41, 21,
+    11, 59, 61, 55, 15, 29, 31
+  )) |>
+  plot_conflict_lines(show_observations = TRUE)
+```
+
+## One assigned condition per group {#randomization-at-the-level-3-groups-id}
+
+In the second teaching design, every participant in a group receives the same constructed condition. Compare the person and group assignment files before joining the diaries.
+
+```{r}
+#| eval: !expr have_treatment
+assigned_people <- read_csv("data/cfs_2.csv", show_col_types = FALSE)
+assigned_groups <- read_csv("data/dt.csv", show_col_types = FALSE)
+
+assigned_people |>
+  distinct(id, group, relqual_a) ->
+membership_2
+
+stopifnot(
+  !anyDuplicated(assigned_groups$group), !anyDuplicated(membership_2$id),
+  nrow(anti_join(membership_2, assigned_groups,
+                 by = c("group", "relqual_a"))) == 0,
+  nrow(anti_join(distinct(process, id), membership_2, by = "id")) == 0
+)
+process |>
+  left_join(membership_2, by = "id", relationship = "many-to-one") ->
+process3level_2
+```
+
+`relqual_a` is the group-level assignment in this example. The original diary measured relationship quality as a participant characteristic. This constructed design illustrates how nesting changes what can be estimated.
+
+```{r}
+#| reference: cell-41-1
+model3level_2 <- lme(
+  fixed = intimacy ~ time7c + confcw * relqual_a + confcb * relqual_a,
+  data = process3level_2,
+  random = list(group = ~ confcw, id = ~ confcw),
+  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim"),
+  correlation = corAR1()
+)
+summary(model3level_2)
+```
+
+Each group has its own intercept and within-person conflict slope. The assigned condition is constant within a group.
+
+### Inspect the fitted contrasts {#visualize-results-2}
+
+Use the assigned group condition in the grid. These predictions require both assignment files.
+
+```{r}
+#| eval: !expr have_treatment
+process3level_2 |>
+  distinct(group, id, relqual_a) |>
+  mutate(quality = relqual_a) ->
+people_2
+
+profiles_2 <- conflict_profiles(model3level_2, people_2, usual_conflict)
+lines_2 <- diary_predictions(process3level_2, profiles_2)
+```
+
+#### Person-specific predictions {#person-specific-predictions-2}
+
+Each panel shows one person’s observed scores and fitted contrast. The strip gives their ID and estimated slope. Participants are ordered by slope within relationship-quality group.
+
+```{r}
+#| label: group-randomized-low-profiles
+#| fig-alt: "Observed intimacy and fitted conflict contrasts in the low-quality group."
+#| fig-width: 9
+#| fig-height: 7
+#| eval: !expr have_treatment
+filter(lines_2, quality == "Low") |>
+  plot_conflict_panels()
+```
+
+```{r}
+#| label: group-randomized-high-profiles
+#| fig-alt: "Observed intimacy and fitted conflict contrasts in the high-quality group."
+#| fig-width: 9
+#| fig-height: 7
+#| eval: !expr have_treatment
+filter(lines_2, quality == "High") |>
+  plot_conflict_panels()
+```
+
+#### Population and participant slopes {#population-and-participant-slopes-2}
+
+The red line shows the population contrast; each grey line shows one participant’s contrast over the conflict values they reported.
+
+```{r}
+#| label: group-randomized-population-lines
+#| fig-alt: "Individual conflict contrasts and a population reference by relationship quality."
+#| fig-width: 9
+#| fig-height: 4
+#| eval: !expr have_treatment
+plot_conflict_lines(lines_2)
+```
+
+#### Selected participants {#selected-participants-2}
+
+Compare the slope distribution within each group, then inspect the participants selected in the original example.
+
+```{r}
+#| eval: !expr have_treatment
+profiles_2 |>
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    slope = quantile(slope, percentile / 100, names = FALSE),
+    .by = quality
+  )
+```
+
+```{r}
+#| label: group-randomized-selected-low
+#| fig-alt: "Selected participants in the low-quality group ordered by fitted slope."
+#| fig-width: 9
+#| fig-height: 3.5
+#| eval: !expr have_treatment
+lines_2 |>
+  filter(quality == "Low", id %in% c(48, 58, 66, 10, 37, 21, 31)) |>
+  plot_conflict_panels(columns = 7)
+```
+
+```{r}
+#| label: group-randomized-selected-high
+#| fig-alt: "Selected participants in the high-quality group ordered by fitted slope."
+#| fig-width: 9
+#| fig-height: 3.5
+#| eval: !expr have_treatment
+lines_2 |>
+  filter(quality == "High", id %in% c(38, 59, 8, 46, 33, 12, 3)) |>
+  plot_conflict_panels(columns = 7)
+```
+
+```{r}
+#| label: group-randomized-selected-lines
+#| fig-alt: "Observed intimacy and fitted contrasts for selected participants in each quality group."
+#| fig-width: 9
+#| fig-height: 4
+#| eval: !expr have_treatment
+lines_2 |>
+  filter(id %in% c(
+    48, 58, 66, 10, 37, 21, 31,
+    38, 59, 8, 46, 33, 12, 3
+  )) |>
+  plot_conflict_lines(show_observations = TRUE)
+```
+
+## References {#references}
+
+1. Bolger, Niall, and Jean-Philippe Laurenceau. 2013.
+   *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*.
+   New York: Guilford Press.
+
+2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002.
+   *Hierarchical Linear Models: Applications and Data Analysis Methods*.
+   2nd ed. Thousand Oaks, CA: SAGE Publications.

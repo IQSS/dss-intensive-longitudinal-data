@@ -4,12 +4,18 @@ project:
   render:
     - index.qmd
     - growth.qmd
+    - height-growth.qmd
+    - residuals.qmd
     - growth-differences.qmd
+    - latent-trajectories.qmd
+    - class-membership.qmd
     - within-person-process.qmd
+    - three-level.qmd
     - stata-growth.qmd
     - stata-process.qmd
   resources:
     - /data/*.csv
+    - /data/mixture-two-class.rds
     - /models/*.R
     - "!source-original/**"
     - "!reference-results/**"
@@ -26,14 +32,28 @@ website:
     contents:
       - text: Overview
         href: index.qmd
-      - section: Chapters
+      - section: "I. Modeling change over time"
         contents:
-          - text: "1. Modeling growth"
+          - text: "1. Weekly growth"
             href: growth.qmd
-          - text: "2. Differences in growth"
+          - text: "2. Height and age"
+            href: height-growth.qmd
+          - text: "3. Residuals and timing"
+            href: residuals.qmd
+      - section: "II. Understanding differences in growth"
+        contents:
+          - text: "4. Known groups"
             href: growth-differences.qmd
-          - text: "3. Within-person processes"
+          - text: "5. Choosing a mixture model"
+            href: latent-trajectories.qmd
+          - text: "6. Class membership"
+            href: class-membership.qmd
+      - section: "III. Studying within-person associations"
+        contents:
+          - text: "7. Daily conflict and intimacy"
             href: within-person-process.qmd
+          - text: "8. Three-level designs"
+            href: three-level.qmd
       - section: Stata appendices
         contents:
           - text: "A. Linear growth"

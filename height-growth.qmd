@@ -1,0 +1,497 @@
+---
+title: "How does growth rate change with age?"
+---
+
+## When growth slows with age {#extension-a-quadratic-growth-model}
+
+Children may gain height rapidly in infancy and more slowly later. Start with the observations, then compare two descriptions of the slowdown: one smooth quadratic curve and a curve that changes form at 12 months.
+
+```{r}
+library(tidyverse)
+library(nlme)
+library(broom.mixed)
+library(marginaleffects)
+```
+
+## Explore the height measurements {#child-height-growth-example}
+<span id="visualize-data-before-analysis-1"></span>
+
+One row represents a scheduled visit. Age is measured in months and height in centimeters.
+
+```{r}
+read_csv("data/bgs_height.csv", show_col_types = FALSE) |>
+  mutate(
+    age0 = (age - 18) / 12,
+    sex = factor(girl, levels = 0:1, labels = c("Boys", "Girls"))
+  ) ->
+bgs_height
+
+slice_head(bgs_height, n = 10)
+```
+
+Of 747 scheduled visits for 83 children, 581 have an observed height. Age is measured at uneven intervals. The fitted model uses observed heights; `na.exclude` preserves alignment when returning residuals. [Inspect the missing visits](residuals.qmd).
+
+**Panel plots for boys**
+
+```{r}
+#| label: boys-height
+#| fig-alt: "Observed height over age for each boy."
+#| fig-width: 9
+#| fig-height: 8
+bgs_height |>
+  filter(girl == 0) |>
+  ggplot(aes(age, hght)) +
+    geom_line(colour = "grey55", linewidth = 0.4) +
+    geom_point(size = 0.7) +
+    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+    theme_minimal(base_size = 10)
+```
+
+Follow individual children from left to right. The early increase tends to be steeper than the later increase.
+
+**Panel plots for girls**
+
+```{r}
+#| label: girls-height
+#| fig-alt: "Observed height over age for each girl."
+#| fig-width: 9
+#| fig-height: 8
+bgs_height |>
+  filter(girl == 1) |>
+  ggplot(aes(age, hght)) +
+    geom_line(colour = "grey55", linewidth = 0.4) +
+    geom_point(size = 0.7) +
+    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+    theme_minimal(base_size = 10)
+```
+
+Both sets of panels suggest curvature. Use the model to compare growth rates at the same age.
+
+## A quadratic model for height {#multilevel-model-mixed-effects-model-equations-1}
+
+Multilevel model equations are as follows:
+Level 1:
+
+$$
+Y_{ij}=\beta_{0j}+\beta_{1j}T_{ij}+\beta_{2j}T_{ij}^2+\epsilon_{ij}
+$$
+
+Level 2:
+
+$$
+\beta_{0j}=\gamma_{00}+\gamma_{01}W_{j}+\mu_{0j}
+$$
+
+$$
+\beta_{1j}=\gamma_{10}+\gamma_{11}W_{j}+\mu_{1j}
+$$
+
+$$
+\beta_{2j}=\gamma_{20}+\gamma_{21}W_{j}+\mu_{2j}
+$$
+
+### Height and growth rate at 18 months {#mixed-effects-model-interpretation-fixed-effects-1}
+
+At `age0 = (age − 18) / 12 = 0`, $\gamma_{00}$ is the expected height of boys at 18 months.
+$\gamma_{01}$ is the girls-minus-boys height difference at that age.
+$\gamma_{10}$ is the instantaneous growth rate for boys at 18 months in centimeters per year.
+$\gamma_{11}$ is the difference between girls’ and boys’ rates at 18 months.
+$\gamma_{20}$ is the quadratic coefficient for boys. Twice this coefficient is the change in annual growth rate per year.
+$\gamma_{21}$ is the difference in quadratic coefficients between girls and boys.
+
+### Variation across children {#mixed-effects-model-interpretation-between-person-random-effects-and-within-person-random-effects}
+
+The variances and covariances for the level-2 between-person random effects now form a 3X3 matrix:
+
+$$
+Var\left(\begin{array}{c}\mu_{0j}\\\mu_{1j}\\\mu_{2j}\end{array}\right)=
+\left(\begin{array}{ccc}\tau_{00} & \tau_{01} & \tau_{02}\\\tau_{10} & \tau_{11} & \tau_{12}\\\tau_{20} & \tau_{21} & \tau_{22}\end{array}\right)=\mathbf{T}
+$$
+
+The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
+
+Within-person random effects remain the same as those of the basic linear growth model.
+
+## Fit the quadratic model {#run-linear-growth-model-with-ar1-errors-1}
+
+```{r}
+qgmodel <- lme(hght ~ (age0 + I(age0^2)) * girl,
+               data = bgs_height,
+               random = ~age0 + I(age0^2) | id,
+               correlation = corAR1(),
+               na.action = na.exclude,
+               control = list(msMaxIter = 1000, msMaxEval = 1000,
+                              opt = "optim"))
+tidy(qgmodel, effects = c("fixed", "ran_pars"))
+
+bgs_height |>
+  mutate(
+    .fitted = as.numeric(predict(
+      qgmodel, newdata = bgs_height, level = 1
+    )),
+    .fixed = as.numeric(predict(
+      qgmodel, newdata = bgs_height, level = 0
+    ))
+  ) ->
+height_fit
+```
+
+### How fast are children growing at a given age? {#height-growth-rates}
+
+A quadratic curve has a different slope at each age. Use `slopes()` to estimate the instantaneous growth rate for boys and girls at the same ages. The model uses `age0 = (age - 18) / 12`, so a one-unit change in `age0` is one year. Its slope is measured in centimeters per year.
+
+```{r}
+#| label: height-rates-by-age
+ages_months <- c(6, 12, 18, 24, 36)
+
+slopes(
+  qgmodel,
+  variables = "age0",
+  newdata = datagrid(age0 = (ages_months - 18) / 12, girl = 0:1),
+  eps = 1 / 12,
+  level = 0
+) |>
+  as_tibble() |>
+  transmute(
+    Months = 18 + 12 * age0,
+    Group = if_else(girl == 1, "Girls", "Boys"),
+    Rate = estimate, Lower = conf.low, Upper = conf.high
+  ) |>
+  arrange(Months, Group) |>
+  knitr::kable(digits = 2, caption = "Growth rate in cm/year (95% CI)")
+```
+
+The step size `eps = 1 / 12` compares predicted heights half a month before and after each age. On a quadratic curve, the slope across that interval equals the instantaneous slope at its midpoint. [How `slopes()` computes derivatives](https://marginaleffects.com/man/r/slopes.html#details)
+
+For boys, the estimated growth rate falls from 17.23 cm/year at 12 months to 11.40 cm/year at 24 months. To calculate height gained between the two birthdays, we would subtract the predicted heights. Growth also slows for girls, with a steeper decline in their growth rate. The `age0:girl` coefficient compares the two rates specifically at 18 months, where `age0` is zero. The random effects describe variation among children around these group curves.
+
+## Compare observed and predicted height {#visualize-results-1}
+<span id="panel-plots-for-boy-group-and-girl-group"></span>
+
+**Boys**
+
+```{r}
+#| label: boys-quadratic
+#| fig-alt: "Observed height and fitted quadratic curves for boys."
+#| fig-width: 9
+#| fig-height: 8
+height_fit |>
+  filter(girl == 0) |>
+  ggplot(aes(age, hght)) +
+    geom_line(colour = "grey55", linewidth = 0.4) +
+    geom_point(size = 0.7) +
+    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+    theme_minimal(base_size = 10)
+```
+
+**Girls**
+
+```{r}
+#| label: girls-quadratic
+#| fig-alt: "Observed height and fitted quadratic curves for girls."
+#| fig-width: 9
+#| fig-height: 8
+height_fit |>
+  filter(girl == 1) |>
+  ggplot(aes(age, hght)) +
+    geom_line(colour = "grey55", linewidth = 0.4) +
+    geom_point(size = 0.7) +
+    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+    theme_minimal(base_size = 10)
+```
+
+### Compare individual growth curves {#spaghetti-plots-for-boy-group-and-girl-group-after-multilevel-model}
+
+```{r}
+#| label: quadratic-trajectories
+#| fig-alt: "Participant-specific and population quadratic curves by sex."
+#| fig-width: 9
+#| fig-height: 4
+ggplot(height_fit, aes(age, hght, group = id)) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(
+    data = distinct(height_fit, sex, age, .fixed),
+    aes(y = .fixed, group = sex),
+    colour = "#B7472A", linewidth = 1.1
+  ) +
+  facet_wrap(vars(sex)) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)") +
+  theme_minimal()
+```
+
+Compare the curves at a common age. A difference in height can persist even when the two groups have similar growth rates.
+
+### Select children by curvature {#visualize-results-for-selected-ids-in-boy-group-and-girl-group}
+
+Combine fixed and participant effects to recover each child’s fitted quadratic coefficient.
+
+```{r}
+tidy(qgmodel, effects = "fixed") |>
+  select(term, estimate) |>
+  deframe() ->
+fixed_height
+
+tidy(qgmodel, effects = "ran_vals") |>
+  transmute(id = as.integer(level), term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  transmute(
+    id, ebintercept = `(Intercept)`,
+    linear_deviation = age0, quadratic_deviation = `I(age0^2)`
+  ) |>
+  left_join(
+    distinct(bgs_height, id, girl),
+    by = "id", relationship = "one-to-one"
+  ) |>
+  mutate(
+    linear = fixed_height[["age0"]] +
+      fixed_height[["age0:girl"]] * girl + linear_deviation,
+    quadratic = fixed_height[["I(age0^2)"]] +
+      fixed_height[["I(age0^2):girl"]] * girl + quadratic_deviation
+  ) |>
+  arrange(girl, quadratic) ->
+height_coefs
+
+slice_head(height_coefs, n = 10)
+```
+
+**Percentiles of estimated curvature for boys**
+
+```{r}
+height_coefs |>
+  filter(girl == 0) |>
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    estimate = quantile(quadratic, percentile / 100, names = FALSE)
+  )
+```
+
+**Percentiles of estimated curvature for girls**
+
+```{r}
+height_coefs |>
+  filter(girl == 1) |>
+  reframe(
+    percentile = c(0, 5, 25, 50, 75, 95, 100),
+    estimate = quantile(quadratic, percentile / 100, names = FALSE)
+  )
+```
+
+**Spaghetti plots for selected IDs of boys and girls after multilevel model**
+
+```{r}
+#| label: selected-quadratic
+#| fig-alt: "Observed heights and quadratic curves for four selected children."
+#| fig-width: 9
+#| fig-height: 4
+height_fit |>
+  filter(id %in% c(35, 22, 8, 54)) |>
+  ggplot(aes(age, hght, group = id)) +
+    geom_point(alpha = 0.35, size = 1) +
+    geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+    geom_line(
+      data = distinct(height_fit, sex, age, .fixed),
+      aes(y = .fixed, group = sex),
+      colour = "#B7472A", linewidth = 1.1
+    ) +
+    facet_wrap(vars(sex)) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)") +
+    theme_minimal()
+```
+
+## Compare growth before and after 12 months {#extension-a-piecewise-growth-curve-model}
+
+A piecewise curve can answer a different question: how does growth in the first year compare with growth after the first birthday? Here the first period is quadratic and the second is linear.
+
+In the separate-slopes coding, `age1` counts months up to 12 and `age2` counts months after 12. Both pieces join at the first birthday.
+
+```{r}
+tibble(age = sort(unique(bgs_height$age))) |>
+  mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) |>
+  knitr::kable(col.names = c("Visit (months)", "First period", "Second period"))
+```
+
+In an alternative linear-spline coding, the first predictor continues past the knot and the second coefficient measures the change in slope. The fitted example uses the capped first predictor and adds its square.
+
+### A piecewise model {#multilevel-model-mixed-effects-model-equations-2}
+
+We could write the piecewise growth with a quadratic trend model like this:
+
+Level 1:
+
+$$
+Y_{ij}=\beta_{0j}+\beta_{1j}T_{1ij}+\beta_{2j}T_{1ij}^2+\beta_{3j}T_{2ij}+\epsilon_{ij}
+$$
+
+Level 2:
+
+$$
+\beta_{0j}=\gamma_{00}+\gamma_{01}W_{j}+\mu_{0j}
+$$
+
+$$
+\beta_{1j}=\gamma_{10}+\gamma_{11}W_{j}+\mu_{1j}
+$$
+
+$$
+\beta_{2j}=\gamma_{20}+\gamma_{21}W_{j}+\mu_{2j}
+$$
+
+$$
+\beta_{3j}=\gamma_{30}+\gamma_{31}W_{j}+\mu_{3j}
+$$
+
+### Interpret the two periods {#mixed-effects-model-interpretation-fixed-effects-2}
+
+The intercept for boys is predicted height at birth. The first visit was at one month, so this is an extrapolation.
+$\gamma_{01}$ is the girls-minus-boys difference at that extrapolated origin.
+Before 12 months the boys’ rate is $\gamma_{10}+2\gamma_{20}\,\mathrm{age1}$ centimeters per month.
+The girls-minus-boys rate difference in that period is $\gamma_{11}+2\gamma_{21}\,\mathrm{age1}$.
+
+After 12 months, $\gamma_{30}$ is the constant boys’ rate in centimeters per month.
+$\gamma_{31}$ is the girls-minus-boys difference in that later rate.
+
+### Variation in the two periods {#mixed-effects-model-interpretation-between-person-random-effects-and-within-person-random-effects-1}
+
+The variances and covariances for the level-2 between-person random effects now form a 4X4 matrix:
+
+$$
+Var\left(\begin{array}{c}\mu_{0j}\\\mu_{1j}\\\mu_{2j}\\\mu_{3j}\end{array}\right)=
+\left(\begin{array}{cccc}\tau_{00} & \tau_{01} & \tau_{02} & \tau_{03}\\\tau_{10} & \tau_{11} & \tau_{12} & \tau_{13}\\\tau_{20} & \tau_{21} & \tau_{22} & \tau_{23}\\\tau_{30} & \tau_{31} & \tau_{32} & \tau_{33}\end{array}\right)=\mathbf{T}
+$$
+
+The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
+
+Within-person random effects remain the same as those of the basic linear growth model.
+
+### Fit the piecewise curve {#child-height-growth-example-1}
+<span id="segment-the-time-trend-into-different-pieces"></span>
+
+Create the two elapsed-time predictors from age in months.
+
+```{r}
+bgs_height |>
+  mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) ->
+bgs_height
+```
+
+#### Estimate the model {#run-linear-growth-model-with-ar1-errors-2}
+
+The first period has a quadratic term. The second has its own constant monthly slope.
+
+```{r}
+pwmodel <- lme(
+  hght ~ (age1 + I(age1^2) + age2) * girl,
+  data = bgs_height, random =  ~age1 + I(age1^2) + age2 | id,
+  correlation = corAR1(), na.action = na.exclude
+)
+tidy(pwmodel, effects = c("fixed", "ran_pars"))
+
+bgs_height |>
+  mutate(
+    .fitted = as.numeric(predict(
+      pwmodel, newdata = bgs_height, level = 1
+    )),
+    .fixed = as.numeric(predict(
+      pwmodel, newdata = bgs_height, level = 0
+    ))
+  ) ->
+piecewise_fit
+```
+
+The boys’ estimated rate is about $2.97 - 0.16\,\mathrm{age1}$ cm/month in the first period and 0.87 cm/month in the second.
+
+The estimated girls-minus-boys rate difference changes with age. It is about +0.28 cm/month at three months and −0.16 just before 12 months. After the knot, the fitted rate for girls is lower.
+
+## Compare the fitted curves {#visualize-results-2}
+<span id="panel-plots-for-boy-group-and-girl-group-1"></span>
+
+**Boys**
+
+```{r}
+#| label: boys-piecewise
+#| fig-alt: "Piecewise growth fits for boys with the slope transition marked at 12 months."
+#| fig-width: 9
+#| fig-height: 8
+piecewise_fit |>
+  filter(girl == 0) |>
+  ggplot(aes(age, hght)) +
+    geom_line(colour = "grey55", linewidth = 0.4) +
+    geom_point(size = 0.7) +
+    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+    geom_vline(
+      xintercept = 12, linetype = "dashed", colour = "#366A97"
+    ) +
+    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)", title = "Boys") +
+    theme_minimal(base_size = 10)
+```
+
+**Girls**
+
+```{r}
+#| label: girls-piecewise
+#| fig-alt: "Piecewise growth fits for girls with the slope transition marked at 12 months."
+#| fig-width: 9
+#| fig-height: 8
+piecewise_fit |>
+  filter(girl == 1) |>
+  ggplot(aes(age, hght)) +
+    geom_line(colour = "grey55", linewidth = 0.4) +
+    geom_point(size = 0.7) +
+    geom_line(aes(y = .fitted), colour = "#B7472A", linewidth = 0.7) +
+    geom_vline(
+      xintercept = 12, linetype = "dashed", colour = "#366A97"
+    ) +
+    facet_wrap(vars(id), ncol = 7, labeller = label_both) +
+    coord_cartesian(ylim = c(49, 110)) +
+    labs(x = "Age (months)", y = "Height (cm)", title = "Girls") +
+    theme_minimal(base_size = 10)
+```
+
+### Individual and average trajectories {#spaghetti-plots-for-boy-group-and-girl-group-after-multilevel-model-1}
+
+```{r}
+#| label: piecewise-trajectories
+#| fig-alt: "Participant-specific and population piecewise growth curves by sex."
+#| fig-width: 9
+#| fig-height: 4
+ggplot(piecewise_fit, aes(age, hght, group = id)) +
+  geom_line(aes(y = .fitted), colour = "grey55", linewidth = 0.45) +
+  geom_line(
+    data = distinct(piecewise_fit, sex, age, .fixed),
+    aes(y = .fixed, group = sex),
+    colour = "#B7472A", linewidth = 1.1
+  ) +
+  geom_vline(
+    xintercept = 12, linetype = "dashed", colour = "#366A97"
+  ) +
+  facet_wrap(vars(sex)) +
+  coord_cartesian(ylim = c(49, 110)) +
+  labs(x = "Age (months)", y = "Height (cm)") +
+  theme_minimal()
+```
+
+The knot allows a change in growth rate while keeping predicted height continuous. Compare the bend here with the smooth slowdown in the quadratic fit.
+
+## References {#references}
+
+1. Bolger, Niall, and Jean-Philippe Laurenceau. 2013.
+   *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*.
+   New York: Guilford Press.
+
+2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002.
+   *Hierarchical Linear Models: Applications and Data Analysis Methods*.
+   2nd ed. Thousand Oaks, CA: SAGE Publications.

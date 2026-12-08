@@ -1,0 +1,147 @@
+---
+title: "What do the residuals tell us?"
+---
+
+We will use the height study to check how much a growth curve leaves unexplained. Start by counting the observations at each scheduled age.
+
+```{r}
+library(tidyverse)
+library(nlme)
+
+read_csv("data/bgs_height.csv", show_col_types = FALSE) |>
+  mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) ->
+bgs_height
+```
+
+```{r}
+bgs_height |>
+  summarise(scheduled = n(), observed = sum(!is.na(hght)), .by = age) |>
+  arrange(age) |>
+  knitr::kable()
+```
+
+**Try it.** A child attended the 12- and 18-month visits but missed the 15-month visit. What does one step mean in an AR(1) model indexed by retained observations?
+
+<details><summary>Check your answer</summary>
+
+Those two measurements are adjacent in the fitted series even though six months elapsed. An elapsed-time model would treat six months as a longer separation.
+
+</details>
+
+## Check the fitted residuals
+
+Fit the same piecewise mean curve used in the height chapter. Examine normalized residuals after accounting for the fitted correlation and variance.
+
+```{r}
+#| label: height-residual-acf
+#| fig-alt: "Normalized residual autocorrelation at lags zero through five visits."
+pwmodel <- lme(
+  hght ~ (age1 + I(age1^2) + age2) * girl,
+  data = bgs_height, random =  ~age1 + I(age1^2) + age2 | id,
+  correlation = corAR1(), na.action = na.exclude
+)
+
+nlme::ACF(pwmodel, resType = "normalized", maxLag = 5) |>
+  as_tibble() |>
+  ggplot(aes(lag, ACF)) +
+    geom_hline(yintercept = 0, colour = "grey55") +
+    geom_point(size = 2) +
+    labs(x = "Lag in retained visits", y = "Residual autocorrelation") +
+    theme_minimal()
+```
+
+Lag zero always equals one. Inspect the remaining lags for a systematic pattern. Persistent autocorrelation would motivate revisiting the time scale or the mean curve before adding more variance parameters.
+
+## Separate between-child and within-child variation {#drop-the-correlation-between-time-piece-1-and-2}
+
+Sometimes you might want to fit a model with a correlation between the random intercept and time piece 1, but no correlation between time piece 2 and the other effects. This would change the level 2 variance-covariance from above to this:
+
+$$
+Var\left(\begin{array}{c}\mu_{0j}\\\mu_{1j}\\\mu_{2j}\\\mu_{3j}\end{array}\right)=
+\left(\begin{array}{cccc}\tau_{00} & \tau_{01} & \tau_{02} & 0\\\tau_{10} & \tau_{11} & \tau_{12} & 0\\\tau_{20} & \tau_{21} & \tau_{22} & 0\\0 & 0 & 0 & \tau_{33}\end{array}\right)=\mathbf{T}
+$$
+
+The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
+
+Fit this model in lme:
+
+```{r}
+pwmodel_2 <- lme(
+  hght ~ (age1 + I(age1^2) + age2) * girl,
+  data = bgs_height,
+  random = list(id = pdBlocked(list(~age1 + I(age1^2), ~0 + age2))),
+  correlation = corAR1(), na.action = na.exclude
+)
+summary(pwmodel_2)
+```
+
+## Model correlation between visits {#extension-more-complex-level-1-error-structures}
+
+Let $e_{ij}$ be the residual for visit $i$ of child $j$. If visits $i$ and $k$ have residual standard deviations $\sigma_i$ and $\sigma_k$, their AR(1) covariance is
+
+$$
+\mathrm{Cov}(e_{ij}, e_{kj})=\sigma_i\sigma_k\rho^{|i-k|}.
+$$
+
+Here the lag counts retained observations within a child. With irregular visits, one step can span different numbers of months. To model elapsed months explicitly, specify an appropriate time covariate and compare the assumptions. [nlme correlation documentation](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/corAR1.html)
+
+### Allow different residual spreads by sex {#heteroscedasticity-at-level-1-in-the-treatment-groups}
+
+Keep the visit correlation structure and estimate separate residual standard deviations for girls and boys.
+
+```{r}
+  # Separate residual spreads by sex.
+pwmodel_3 <- lme(
+  hght ~ (age1 + I(age1^2) + age2) * girl,
+  data = bgs_height,
+  random = ~age1 + I(age1^2) + age2 | id,
+  weights = varIdent(form= ~ 1 | girl),
+  correlation = corAR1(), na.action=na.exclude
+)
+summary(pwmodel_3)
+```
+
+### Allow different spreads by visit {#heterogeneous-ar1}
+
+With `varIdent`, each scheduled age can have its own residual spread after accounting for the growth curve.
+
+```{r}
+# allow for different level 1 residuals at each time point.
+pwmodel_4 <- lme(
+  hght ~ (age1 + I(age1^2) + age2) * girl,
+  data = bgs_height,
+  random =  ~age1 + I(age1^2) + age2 | id,
+  weights = varIdent(form = ~ 1 | age),
+  correlation = corAR1(), na.action=na.exclude,
+  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim")
+)
+summary(pwmodel_4)
+```
+
+### Allow different spreads by visit and sex {#heterogeneous-ar1-and-heteroscedasticity-at-level-1-in-the-treatment-groups}
+
+Estimate a different residual standard deviation for each age-by-sex combination. This adds many parameters, so inspect the fitted spreads and the number of observations supporting each one.
+
+```{r}
+# Allow a different level 1 residual variance at each time point
+  # for girls and boys.
+pwmodel_5 <- lme(
+  hght ~ (age1 + I(age1^2) + age2) * girl,
+  data = bgs_height,
+  random =  ~age1 + I(age1^2) + age2 | id,
+  weights = varIdent(form = ~ 1 | age * girl),
+  correlation = corAR1(), na.action = na.exclude,
+  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim")
+)
+summary(pwmodel_5)
+```
+
+## References {#references}
+
+1. Bolger, Niall, and Jean-Philippe Laurenceau. 2013.
+   *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*.
+   New York: Guilford Press.
+
+2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002.
+   *Hierarchical Linear Models: Applications and Data Analysis Methods*.
+   2nd ed. Thousand Oaks, CA: SAGE Publications.

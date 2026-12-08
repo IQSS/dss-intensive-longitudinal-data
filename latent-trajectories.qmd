@@ -1,0 +1,292 @@
+---
+title: "How many latent trajectories do the data support?"
+---
+
+```{r}
+#| include: false
+source("reference-results/use-saved.R")
+use_saved_results("reference-results/growth-differences.json", TRUE)
+for (script in c("lcga", "gmm-intercept", "gmm-slope")) {
+  knitr::read_chunk(file.path("models", paste0(script, ".R")))
+}
+```
+
+## From observed groups to latent classes {#growth-mixture-modeling-for-group-differences}
+
+The model comparisons use the author’s saved results. The plots use the class assignments and model specification for those fits. Download the R scripts for [latent class growth analysis](models/lcga.R), [random intercepts](models/gmm-intercept.R), or [random intercepts and slopes](models/gmm-slope.R) to try one family at a time. To repeat the 100-start searches, run `just fit-mixtures` in the project directory.
+
+In the known-group analysis we knew each participant’s treatment arm before fitting the model. Here class membership is unobserved. A mixture model estimates class-specific trajectories and a probability of belonging to each class for each participant.
+
+### Questions for the model comparison {#research-questions-1}
+
+Ask three questions before interpreting a class.
+1. How much variation should be permitted within each class?
+2. How many classes does the evidence support within that family?
+3. How confidently can we classify individuals? [Class membership](class-membership.qmd) takes up this last question.
+
+With just 50 people, changes in the assumptions about participant variation can change how many classes appear useful.
+
+### A growth curve within each class {#growth-mixture-multilevel-model-mixed-effects-model-equations}
+
+The growth mixture linear multilevel model is conceptualized as a collection of two-level multilevel models—one model for each class. Within each class, the level-1 model is similar to the linear growth model in the previous chapter, but with an additional class-specific designation given by the superscript (k). The level-1 model is specified as:
+
+Level 1:
+
+$$
+Y_{ij}^{(k)}=\beta_{0j}^{(k)}+\beta_{1j}^{(k)}T_{ij}^{(k)}+\epsilon_{ij}^{(k)}
+$$
+
+The class-specific level-2 equations are written as:
+
+Level 2:
+
+$$
+\beta_{0j}^{(k)}=\gamma_{00}^{(k)}+\mu_{0j}^{(k)}
+$$
+
+$$
+\beta_{1j}^{(k)}=\gamma_{10}^{(k)}+\mu_{1j}^{(k)}
+$$
+
+#### Class means {#growth-mixture-mixed-effects-model-interpretation-fixed-effects}
+
+$\gamma_{00}^{(k)}$ are class-specific means of the intimacy level at time 0.
+
+$\gamma_{10}^{(k)}$ is the class-average change over the 15-week interval.
+
+#### Variation within a class {#growth-mixture-mixed-effects-model-interpretation-between-person-random-effects}
+
+Coefficients $\mu_{0j}^{(k)}$ and $\mu_{1j}^{(k)}$ capture the (assumed-to-be) random deviations of individuals from the respective class-specific means in terms of intercepts and slopes, respectively. The individual deviations are assumed to follow a multivariate normal distribution in each class with zero means, estimated variances and a covariance, for example,
+
+$$
+Var\left(\begin{array}{c}\mu_{0j}^{(k)}\\\mu_{1j}^{(k)}\end{array}\right)=
+\left(\begin{array}{cc}\tau_{00}^{(k)} & \tau_{01}^{(k)}\\\tau_{10}^{(k)} & \tau_{11}^{(k)}\end{array}\right)=\mathbf{T}
+$$
+
+The diagonal entries are variances. Each off-diagonal entry is a covariance between two random effects.
+
+#### Serial dependence {#growth-mixture-mixed-effects-model-interpretation-within-person-random-effects}
+
+The observation can depart from its class and participant trajectory. The `hlme()` fits add an autoregressive stochastic process and an independent measurement-error term.
+
+The serial process and the independent error are shared across classes in these fits. This specification differs from a single AR(1) residual in `nlme`. [hlme documentation](https://cecileproust-lima.github.io/lcmm/reference/hlme.html)
+
+### Three model families {#variants-of-this-model-1}
+
+Compare three ways to represent variation within a class.
+
+**LCGA.** Everyone in the same class has the same underlying intercept and slope. Observed scores still fluctuate around the trajectory.
+
+**GMM-1.** Participants within a class can have different intercepts, with a common within-class slope.
+
+**GMM-2.** Participants can differ in both intercept and slope. The `nwg = TRUE` option scales the reference random-effect covariance matrix by a class-specific factor.
+
+Classes and random effects can each account for variation between people. A family that disallows random slopes may use extra classes to describe the same data.
+
+### Choosing the number of classes {#number-of-classes}
+
+Fit one through four classes in each family. Check convergence first, then compare BIC, class sizes, and how precisely people can be assigned. Entropy describes classification certainty.
+
+## Fit the candidate models {#intimacy-treatment-example-1}
+
+The examples use the same weekly scores. Inspect the saved results here, or run a family separately from the project directory.
+
+Each multiclass grid search tries 100 starting values, keeps the most promising initial fit, then continues optimization from that fit. The one-class model initializes the search. [Grid search documentation](https://cecileproust-lima.github.io/lcmm/reference/gridsearch.html)
+
+Inspect the comparison across families after the optional fitting details below.
+
+```{r}
+library(tidyverse)
+time <- read_csv("data/time.csv", show_col_types = FALSE)
+```
+
+Load the packages for this example.
+
+```{r}
+#| results: 'hide'
+library(lcmm)
+```
+
+**Inspect the weekly data**
+
+```{r}
+slice_head(time, n = 20)
+```
+
+### Latent class growth analysis {#run-latent-class-growth-analysis-lcga-with-ar1-errors}
+
+*set the seed for random number generator, so results can be reproduced:*
+
+```{r}
+set.seed(2002)
+```
+
+The subject identifier is `id` and the time predictor is `time01`. Omitting participant random effects gives one fixed trajectory in each class.
+
+<details><summary>Fitting commands and saved model summaries</summary>
+
+```{r}
+#| label: fit-lcga1
+#| reference: cell-20-1
+```
+
+```{r}
+#| label: fit-lcga2
+#| reference: cell-20-2
+```
+
+```{r}
+#| label: fit-lcga3
+#| reference: cell-20-3
+```
+
+```{r}
+#| label: fit-lcga4
+#| reference: cell-20-4
+```
+
+</details>
+
+The summary of `lcga2` reports the two class-specific intercepts and slopes.
+
+Compare the number of parameters, maximized log likelihood, BIC, and assigned class sizes.
+
+Compare the fits within this family.
+
+```{r}
+#| reference: cell-21-1
+summarytable(lcga1, lcga2, lcga3, lcga4)
+```
+
+Two classes have the lowest BIC among these LCGA fits.
+
+### Random intercepts within classes {#run-growth-mixture-model-with-only-a-random-intercept-gmm-1-with-ar1-errors}
+
+To estimate GMMs with only a random intercept using *lcmm*, the LCGA code can be adjusted as follows:
+
+<details><summary>Fitting commands and saved model summaries</summary>
+
+```{r}
+#| label: fit-gmm1-1
+#| reference: cell-22-1
+```
+
+```{r}
+#| label: fit-gmm1-2
+#| reference: cell-22-2
+```
+
+```{r}
+#| label: fit-gmm1-3
+#| reference: cell-22-3
+```
+
+```{r}
+#| label: fit-gmm1-4
+#| reference: cell-22-4
+```
+
+</details>
+
+`random = ~ 1` adds a participant-specific intercept. The fitted proportional scale allows intercept variability to differ by class.
+
+Compare the fits within this family.
+
+```{r}
+#| reference: cell-23-1
+summarytable(gmm1_1, gmm1_2, gmm1_3, gmm1_4)
+```
+
+Two classes have the lowest BIC within the random-intercept family.
+
+### Random intercepts and slopes within classes {#run-growth-mixture-model-with-both-random-intercept-and-slope-gmm-2-with-ar1-errors}
+
+To run a GMM-2 with both random intercepts and slopes, the GMM-1 code can be adjusted as follows:
+
+<details><summary>Fitting commands and saved model summaries</summary>
+
+```{r}
+#| label: fit-gmm2-1
+#| reference: cell-24-1
+```
+
+```{r}
+#| label: fit-gmm2-2
+#| reference: cell-24-2
+```
+
+```{r}
+#| label: fit-gmm2-3
+#| reference: cell-24-3
+```
+
+```{r}
+#| label: fit-gmm2-4
+#| reference: cell-24-4
+```
+
+</details>
+
+`random = ~ 1 + time01` adds a participant-specific slope and its covariance with the intercept.
+
+Compare the fits within this family.
+
+```{r}
+#| reference: cell-25-1
+summarytable(gmm2_1, gmm2_2, gmm2_3, gmm2_4)
+```
+
+Within the random-intercept/random-slope family, one class has the lowest BIC. The four-class fit reached its iteration limit (convergence code 2). Exclude it from model ranking.
+
+With `nwg = TRUE` the classes share the shape of the covariance matrix. Each additional class has one scale parameter.
+
+## Compare the candidate models {#compare-models-1}
+
+### Convergence and information criteria {#fit-statistics}
+
+We now report the further details of the fit statistics for each type of model with 1 to 4 classes each.
+
+```{r}
+#| reference: cell-26-1
+summarytable(
+  lcga1, lcga2, lcga3, lcga4,
+  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
+            "entropy", "ICL", "ICL1", "ICL2", "%class")
+)
+```
+
+```{r}
+#| reference: cell-26-2
+summarytable(
+  gmm1_1, gmm1_2, gmm1_3, gmm1_4,
+  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
+            "entropy", "ICL", "ICL1", "ICL2", "%class")
+)
+```
+
+```{r}
+#| reference: cell-26-3
+summarytable(
+  gmm2_1, gmm2_2, gmm2_3, gmm2_4,
+  which = c("G", "loglik", "conv", "npm", "AIC", "BIC", "SABIC",
+            "entropy", "ICL", "ICL1", "ICL2", "%class")
+)
+```
+
+Among the converged fits, the lowest BIC is 2861.46 for the two-class LCGA. Within GMM-1, two classes also have the lowest BIC (2868.57). Within GMM-2, one class (2865.37) has lower BIC than two (2872.16).
+
+**Try it.** Does the lowest BIC support adding a second class once individual slopes can vary?
+
+<details><summary>Check your answer</summary>
+
+Within GMM-2 it favors one class. The next chapter uses its two-class fit to teach interpretation and classification uncertainty.
+
+</details>
+
+[Continue to class membership](class-membership.qmd).
+
+## References {#references}
+
+Grimm, Kevin J., Nilam Ram, and Ryne Estabrook. 2016.
+*Growth Modeling: Structural Equation and Multilevel Modeling Approaches*.
+New York: Guilford Press.

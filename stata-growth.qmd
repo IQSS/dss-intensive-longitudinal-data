@@ -2,48 +2,51 @@
 title: "Stata Appendix: The Basic Linear Growth Model"
 ---
 
-Run these commands in order in a do-file from the project directory. The figures are from the original Stata tutorial. [Return to Chapter 1](growth.qmd).
+Run the commands in order in a do-file from the project directory. The figures below were generated with these commands and the supplied weekly data. [Return to weekly growth](growth.qmd).
 
-Read the example data from `data/time.csv`.
+## Read the weekly data
 
 ```stata
 capture mkdir "stata-growth-output"
-insheet using "data/time.csv", comma clear
+import delimited "data/time.csv", clear
+isid id time, sort
 label define treatlabel 0 "Control", modify
 label define treatlabel 1 "Treatment", modify
 label values treatment treatlabel
 save "stata-growth-output/time.dta", replace
 ```
 
-Panel plots of time course for control group
+## Explore individual trajectories
+
+### Control arm
 
 ```stata
 twoway connect intimacy time if treatment == 0, ///
     by(id, note("") title(Control Group)) ///
     scheme(s1mono) ///
-    xtitle(Time in Weeks) ytitle(Intimacy) msize(small) ///
+    xtitle(Week index) ytitle(Intimacy) msize(small) ///
     ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-growth-output/control.gph", replace
 graph export "stata-growth-output/control.svg", replace
 ```
 
-![](images/growth/control.svg)
+![Individual weekly intimacy scores in the control arm.](images/growth/control.svg){fig-alt="Individual weekly intimacy scores in the control arm."}
 
-Panel plots of time course for treatment group
+### Treatment arm
 
 ```stata
 twoway connect intimacy time if treatment == 1, ///
     by(id, note("") title(Treatment Group)) ///
     scheme(s1mono) ///
-    xtitle(Time in Weeks) ytitle(Intimacy) msize(small) ///
+    xtitle(Week index) ytitle(Intimacy) msize(small) ///
     ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-growth-output/treat.gph", replace
 graph export "stata-growth-output/treat.svg", replace
 ```
 
-![](images/growth/treat.svg)
+![Individual weekly intimacy scores in the treatment arm.](images/growth/treat.svg){fig-alt="Individual weekly intimacy scores in the treatment arm."}
 
-Panel plots for control and treatment group Combined
+### View both arms
 
 ```stata
 graph combine ///
@@ -54,54 +57,59 @@ graph save "stata-growth-output/combined.gph", replace
 graph export "stata-growth-output/combined.svg", replace
 ```
 
-![](images/growth/combined.svg)
+![Weekly participant trajectories grouped by treatment arm.](images/growth/combined.svg){fig-alt="Weekly participant trajectories grouped by treatment arm."}
 
-Run mixed effects regression model: xtmixed to produce output in R. Note that xtmixed evaluates fixed effects using a z distribution rather than a t distribution. Therefore, p values will be slightly smaller and CIs slightly narrower than those in R.
+## Fit the mixed model
+
+The coefficient for `time01` is change across all 15 weekly intervals. Stata reports large-sample z tests for fixed effects; the R example reports t tests with estimated degrees of freedom.
 
 ```stata
-xtmixed intimacy c.time01##c.treatment ///
+mixed intimacy c.time01##c.treatment ///
     || id: time01, res(ar1, t(time)) cov(un) reml
-predict m1, fitted
+predict double m1, fitted
+predict double group_line, xb
 save "stata-growth-output/time.dta", replace
 ```
 
-Panel plots of actual and model-predicted time course for control group
+## Compare observations with fitted trajectories
+
+### Control arm
 
 ```stata
 use "stata-growth-output/time.dta", clear
-keep if treatment == 0	
+keep if treatment == 0
 twoway connect intimacy time, ///
-    msize(small) msize(vsmall) mcolor(black) lcolor(black) ///
+    msize(vsmall) mcolor(black) lcolor(black) ///
     || line m1 time, lcolor(black) ///
     by(id, note("") title(Control Group) legend(off)) ///
     scheme(s1mono) ///
-    xtitle(Time in Weeks) ///
+    xtitle(Week index) ///
     ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-growth-output/fitcontrol.gph", replace
 graph export "stata-growth-output/fitcontrol.svg", replace
 ```
 
-![](images/growth/fitcontrol.svg)
+![Observed control scores with fitted participant trajectories.](images/growth/fitcontrol.svg){fig-alt="Observed control scores with fitted participant trajectories."}
 
-Panel plots of actual and model-predicted time course for treatment group
+### Treatment arm
 
 ```stata
 use "stata-growth-output/time.dta", clear
 keep if treatment == 1
 twoway connect intimacy time, ///
-    msize(small) msize(vsmall) mcolor(black) lcolor(black) ///
+    msize(vsmall) mcolor(black) lcolor(black) ///
     || line m1 time, lcolor(black) ///
     by(id, note("") title(Treatment Group) legend(off)) ///
     scheme(s1mono) ///
-    xtitle(Time in Weeks) ///
+    xtitle(Week index) ///
     ylabel(, angle(0) nogrid) xsize(5) ysize(5)
 graph save "stata-growth-output/fittreat.gph", replace
 graph export "stata-growth-output/fittreat.svg", replace
 ```
 
-![](images/growth/fittreat.svg)
+![Observed treatment scores with fitted participant trajectories.](images/growth/fittreat.svg){fig-alt="Observed treatment scores with fitted participant trajectories."}
 
-Panel plots of actual and model-predicted time course for control and treatment group Combined
+### View both arms
 
 ```stata
 graph combine ///
@@ -112,19 +120,21 @@ graph save "stata-growth-output/fitcombined.gph", replace
 graph export "stata-growth-output/fitcombined.svg", replace
 ```
 
-![](images/growth/fitcombined.svg)
+![Participant observations and fitted weekly trajectories in both arms.](images/growth/fitcombined.svg){fig-alt="Participant observations and fitted weekly trajectories in both arms."}
 
-Spaghetti plots of time course
+## Compare participant and group lines
+
+The thick line uses the model’s fixed effects. The thin lines also include each participant’s random effects.
 
 ```stata
 use "stata-growth-output/time.dta", clear
 twoway line m1 time, connect(ascending) ///
     scheme(s1mono) ///
     by(treatment, note("") legend(off)) ///
-    || lfit intimacy time, lcolor(black) lwidth(vthick) ///
-    xtitle(Time in Weeks) ytitle(Intimacy)
-graph save "stata-growth-output/spagh.gph", replace	
+    || line group_line time, sort lcolor(black) lwidth(vthick) ///
+    xtitle(Week index) ytitle(Intimacy)
+graph save "stata-growth-output/spagh.gph", replace
 graph export "stata-growth-output/spagh.svg", replace
 ```
 
-![](images/growth/spagh.svg)
+![Thin participant lines and a thick population trajectory for each arm.](images/growth/spagh.svg){fig-alt="Thin participant lines and a thick population trajectory for each arm."}
