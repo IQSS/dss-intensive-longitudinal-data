@@ -37,4 +37,4 @@ Use [Setup and downloads](setup.qmd) to get the data and scripts for your chapte
 
 The weekly intimacy and nightly diary examples are adapted from the [data and analysis code](https://intensivelongitudinal.com/datasets.html) for Chapters 4 and 5 of Niall Bolger and Jean-Philippe Laurenceau’s *Intensive Longitudinal Methods* (2013).
 
-The workshop author provided the height measurements used in Chapters 2 and 3.
+The height measurements and recorded sex in Chapters 2 and 3 come from the Berkeley Growth Study. Kevin J. Grimm, Nilam Ram, and Ryne Estabrook include the file `bgs_height_long_gender.dat` in the companion materials for *Growth Modeling: Structural Equation and Multilevel Modeling Approaches* (Guilford Press, 2016). [Publisher’s data archive](https://www.guilford.com/add/grimm/Data.zip?t=1)

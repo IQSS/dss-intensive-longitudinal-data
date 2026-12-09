@@ -2,25 +2,46 @@
 title: "What do the residuals tell us?"
 ---
 
-We will use the height study to check how much a growth curve leaves unexplained. Start by counting the observations at each scheduled age.
+We will use the same height measurements as [Chapter 2 (Height and age)](height-growth.qmd#child-height-growth-example). First distinguish a missed visit from a child with no usable height measurements. Then examine what the fitted growth curves leave unexplained.
 
-Download the [child height measurements](data/child-height.csv){download="child-height.csv"} and save the CSV in `data/`. Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
+Download the [child height measurements](data/bgs_height_long_gender.dat){download="bgs_height_long_gender.dat"} and save the file in `data/`. Download the [plot appearance function (`plot-appearance.R`)](models/plot-appearance.R){download="plot-appearance.R"} and save it in `models/`.
 
 ```{r}
 library(tidyverse)
 source("models/plot-appearance.R")
 library(nlme)
 
-read_csv("data/child-height.csv", show_col_types = FALSE) |>
-  mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) ->
-bgs_height
+read_table(
+  "data/bgs_height_long_gender.dat",
+  col_names = c("id", "female", "b_wght", "m_age", "f_age",
+                "dur_lbr", "age", "hght"),
+  na = ".", show_col_types = FALSE
+) ->
+height_raw
 ```
 
 ```{r}
-bgs_height |>
-  summarize(scheduled = n(), observed = sum(!is.na(hght)), .by = age) |>
+height_raw |>
+  mutate(has_height = any(!is.na(hght)), .by = id) |>
+  summarize(
+    scheduled = n(), in_analysis = sum(has_height),
+    observed = sum(!is.na(hght)), .by = age
+  ) |>
   arrange(age) |>
-  knitr::kable()
+  gt::gt(caption = "Scheduled visits and observed heights") |>
+  gt::cols_label(
+    age = "Age (months)", scheduled = "Scheduled",
+    in_analysis = "In analysis sample", observed = "Height observed"
+  )
+```
+
+At each age, 84 children have a scheduled visit and 83 belong to the analysis sample. Child 15 has no height at any age and no recorded sex. Across the other children, 166 of 747 visits lack a height. Keep those visits in the data so we can see the gaps. `lme()` fits the curve using the 581 observed heights.
+
+```{r}
+height_raw |>
+  filter(any(!is.na(hght)), .by = id) |>
+  mutate(age1 = pmin(age, 12), age2 = pmax(age - 12, 0)) ->
+bgs_height
 ```
 
 **Try it.** A child attended the 12- and 18-month visits but missed the 15-month visit. What does one step mean in an AR(1) model indexed by retained observations?
@@ -37,9 +58,10 @@ Fit the same piecewise mean curve used in [Chapter 2 (Height and age)](height-gr
 
 ```{r}
 pwmodel <- lme(
-  hght ~ (age1 + I(age1^2) + age2) * girl,
+  hght ~ (age1 + I(age1^2) + age2) * female,
   data = bgs_height, random =  ~age1 + I(age1^2) + age2 | id,
-  correlation = corAR1(), na.action = na.exclude
+  correlation = corAR1(), na.action = na.exclude,
+  control = lmeControl(msMaxIter = 1000, msMaxEval = 1000)
 )
 ```
 
@@ -78,10 +100,11 @@ Fit the two blocks and inspect which random effects share a block.
 
 ```{r}
 pwmodel_2 <- lme(
-  hght ~ (age1 + I(age1^2) + age2) * girl,
+  hght ~ (age1 + I(age1^2) + age2) * female,
   data = bgs_height,
   random = list(id = pdBlocked(list(~age1 + I(age1^2), ~0 + age2))),
-  correlation = corAR1(), na.action = na.exclude
+  correlation = corAR1(), na.action = na.exclude,
+  control = lmeControl(msMaxIter = 1000, msMaxEval = 1000)
 )
 VarCorr(pwmodel_2)
 ```
@@ -104,11 +127,12 @@ Start with a separate spread for girls and boys. The fitted `varIdent()` coeffic
 
 ```{r}
 pwmodel_3 <- lme(
-  hght ~ (age1 + I(age1^2) + age2) * girl,
+  hght ~ (age1 + I(age1^2) + age2) * female,
   data = bgs_height,
   random = ~age1 + I(age1^2) + age2 | id,
-  weights = varIdent(form= ~ 1 | girl),
-  correlation = corAR1(), na.action=na.exclude
+  weights = varIdent(form = ~ 1 | female),
+  correlation = corAR1(), na.action = na.exclude,
+  control = lmeControl(msMaxIter = 1000, msMaxEval = 1000)
 )
 residual_ratios <- function(model) {
   coef(model$modelStruct$varStruct, unconstrained = FALSE, allCoef = TRUE) |>
@@ -118,24 +142,27 @@ residual_ratios <- function(model) {
 residual_ratios(pwmodel_3) |>
   mutate(Sex = if_else(stratum == "1", "Girls", "Boys")) |>
   select(Sex, `SD ratio` = sd_ratio) |>
-  gt::gt(caption = "Residual spread relative to girls") |>
+  gt::gt(caption = "Residual spread relative to boys") |>
   gt::fmt_number(columns = `SD ratio`, decimals = 2)
 ```
 
-Boys’ estimated residual standard deviation is 0.94 times the girls’ estimate. That describes the spread of heights around each child’s fitted curve, measured in centimeters.
+Girls’ estimated residual standard deviation is 1.10 times the boys’ estimate. This ratio compares how far measurements scatter around each child’s fitted curve. The height difference between girls and boys at a given age is a separate question.
 
 ### Allow different spreads by visit {#heterogeneous-ar1}
 
-With `varIdent`, each scheduled age can have its own residual spread after accounting for the growth curve.
+Give each scheduled age its own residual spread. For this fit, express the child-specific time terms in years from the first birthday. Centering and rescaling the random effects keeps the intercept, early slope, early curvature, and later slope in the model and improves numerical stability. The fixed effects still use months.
 
 ```{r}
+bgs_height |>
+  mutate(early = (age1 - 12) / 12, late = age2 / 12) ->
+height_scaled
+
 pwmodel_4 <- lme(
-  hght ~ (age1 + I(age1^2) + age2) * girl,
-  data = bgs_height,
-  random =  ~age1 + I(age1^2) + age2 | id,
+  hght ~ (age1 + I(age1^2) + age2) * female,
+  data = height_scaled, random = ~early + I(early^2) + late | id,
   weights = varIdent(form = ~ 1 | age),
-  correlation = corAR1(), na.action=na.exclude,
-  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim")
+  correlation = corAR1(), na.action = na.exclude,
+  control = lmeControl(opt = "optim", msMaxIter = 1000, msTol = 1e-12)
 )
 residual_ratios(pwmodel_4) |>
   transmute(Months = as.integer(stratum), `SD ratio` = sd_ratio) |>
@@ -144,7 +171,7 @@ residual_ratios(pwmodel_4) |>
   gt::fmt_number(columns = `SD ratio`, decimals = 2)
 ```
 
-With ages considered separately, the estimated residual standard deviation at 36 months is 1.66 times the estimate at one month. Both sexes contribute to each age estimate.
+Pooling both sexes, the fitted residual standard deviation at 36 months is about 2.8 times the estimate at one month. The next model asks what happens when we estimate that spread separately for boys and girls at every visit.
 
 ### Allow different spreads by visit and sex {#heterogeneous-ar1-and-heteroscedasticity-at-level-1-in-the-treatment-groups}
 
@@ -152,26 +179,26 @@ Estimate a different residual standard deviation for each age-by-sex combination
 
 ```{r}
 pwmodel_5 <- lme(
-  hght ~ (age1 + I(age1^2) + age2) * girl,
+  hght ~ (age1 + I(age1^2) + age2) * female,
   data = bgs_height,
   random =  ~age1 + I(age1^2) + age2 | id,
-  weights = varIdent(form = ~ 1 | age * girl),
+  weights = varIdent(form = ~ 1 | age * female),
   correlation = corAR1(), na.action = na.exclude,
-  control = list(msMaxIter = 1000, msMaxEval = 1000, opt = "optim")
+  control = lmeControl(msMaxIter = 1000, msMaxEval = 1000)
 )
 bgs_height |>
-  summarize(observed = sum(!is.na(hght)), .by = c(age, girl)) ->
+  summarize(observed = sum(!is.na(hght)), .by = c(age, female)) ->
 visit_counts
 
 residual_ratios(pwmodel_5) |>
-  separate_wider_delim(stratum, delim = "*", names = c("age", "girl")) |>
-  mutate(across(c(age, girl), as.integer)) |>
-  left_join(visit_counts, by = c("age", "girl"), relationship = "one-to-one") |>
-  mutate(sex = if_else(girl == 1, "Girls", "Boys")) |>
+  separate_wider_delim(stratum, delim = "*", names = c("age", "female")) |>
+  mutate(across(c(age, female), as.integer)) |>
+  left_join(visit_counts, by = c("age", "female"), relationship = "one-to-one") |>
+  mutate(sex = if_else(female == 1, "Girls", "Boys")) |>
   select(age, sex, observed, sd_ratio) |>
   pivot_wider(names_from = sex, values_from = c(observed, sd_ratio)) |>
   arrange(age) |>
-  gt::gt(caption = "Residual SD relative to girls at one month") |>
+  gt::gt(caption = "Residual SD relative to boys at one month") |>
   gt::cols_move_to_end(columns = c(observed_Boys, sd_ratio_Boys)) |>
   gt::cols_label(age = "Months", observed_Girls = "Heights", sd_ratio_Girls = "SD ratio",
                  observed_Boys = "Heights", sd_ratio_Boys = "SD ratio") |>
@@ -181,7 +208,7 @@ residual_ratios(pwmodel_5) |>
   gt::fmt_scientific(columns = sd_ratio_Girls, rows = age == 36, decimals = 2)
 ```
 
-At 36 months the file contains 32 observed heights for girls. Yet the fitted SD ratio for that cell is about 0.000000016. The model assigns almost all of the variation there to differences in children’s fitted curves, leaving almost no residual spread. It would be hard to defend that ratio as a precise description of variation among 36-month measurements. Before interpreting 18 separate spreads, compare the simpler age-only fit and reconsider how the curve and the spacing of visits account for the residual pattern.
+At 36 months there are 33 observed heights for girls. Yet the model estimates almost no residual spread for that cell. It has attributed nearly all the variation to the children’s fitted curves. The exact ratio is sensitive to the fit. The age-only model pools 63 heights at this visit and estimates appreciable residual spread. Compare that simpler model before drawing conclusions about sex differences in variability.
 
 ## References {#references}
 
@@ -189,6 +216,10 @@ At 36 months the file contains 32 observed heights for girls. Yet the fitted SD 
    *Intensive Longitudinal Methods: An Introduction to Diary and Experience Sampling Research*.
    New York: Guilford Press.
 
-2. Raudenbush, Stephen W., and Anthony S. Bryk. 2002.
+2. Grimm, Kevin J., Nilam Ram, and Ryne Estabrook. 2016.
+   *Growth Modeling: Structural Equation and Multilevel Modeling Approaches*.
+   New York: Guilford Press. [Companion data and code](https://www.guilford.com/companion-site/Growth-Modeling/9781462526062).
+
+3. Raudenbush, Stephen W., and Anthony S. Bryk. 2002.
    *Hierarchical Linear Models: Applications and Data Analysis Methods*.
    2nd ed. Thousand Oaks, CA: SAGE Publications.

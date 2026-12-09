@@ -19,6 +19,7 @@ project:
   resources:
     - /google0ee91f1ea5051b29.html
     - /data/*.csv
+    - /data/bgs_height_long_gender.dat
     - /data/mixture-two-class.rds
     - /models/*.R
     - /downloads/*.zip
