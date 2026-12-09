@@ -3,6 +3,7 @@ CLAUDE.md
 STATUS.md
 TASKS.md
 /source-original/
+!/data/bgs_height_long_gender.dat
 
 .DS_Store
 .Rproj.user/

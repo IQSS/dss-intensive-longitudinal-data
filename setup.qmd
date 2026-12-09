@@ -31,14 +31,14 @@ For Chapters 2–4 and 8, the same installation also covers the examples. Chapte
 
 ## Example data
 
-Save these CSV files in `data/`.
+Save the example files in `data/`. The child height file is the publisher’s original space-delimited file. [Chapter 2 (Height and age)](height-growth.qmd#child-height-growth-example) shows how to read its columns and missing values.
 
 [Download all example data (ZIP)](downloads/example-data.zip){download="example-data.zip"}
 
 | Download | Used in |
 |---|---|
 | [Weekly intimacy scores](data/weekly-intimacy.csv){download="weekly-intimacy.csv"} | Chapters 1, 4, 5, and 6 and Stata Appendix A |
-| [Child height measurements](data/child-height.csv){download="child-height.csv"} | Chapters 2 and 3 |
+| [Child height measurements](data/bgs_height_long_gender.dat){download="bgs_height_long_gender.dat"} | Chapters 2 and 3 |
 | [Nightly diaries](data/nightly-diaries.csv){download="nightly-diaries.csv"} | Chapters 7 and 8 and Stata Appendix B |
 | [Participant assignments to mixed groups](data/cfs_1.csv){download="cfs_1.csv"} | Chapter 8 and Stata Appendix B, first design |
 | [Participant assignments to groups with a shared condition](data/cfs_2.csv){download="cfs_2.csv"} | Chapter 8 and Stata Appendix B, second design |
