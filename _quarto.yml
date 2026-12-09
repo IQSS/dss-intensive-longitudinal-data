@@ -17,6 +17,7 @@ project:
     - stata-growth.qmd
     - stata-process.qmd
   resources:
+    - /google0ee91f1ea5051b29.html
     - /data/*.csv
     - /data/mixture-two-class.rds
     - /models/*.R
