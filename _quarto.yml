@@ -87,6 +87,7 @@ format:
             };
           </script>
           <script data-goatcounter="https://dss-intensive-longitudinal-data.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+      - file: network-count.html
 
 # Write sRGB figures so their background matches the CSS page color.
 knitr:
